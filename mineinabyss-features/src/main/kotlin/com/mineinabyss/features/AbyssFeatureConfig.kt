@@ -4,6 +4,7 @@ import com.charleskorn.kaml.YamlComment
 import com.mineinabyss.features.core.CoreFeatureConfig
 import com.mineinabyss.features.cosmetics.CosmeticsConfig
 import com.mineinabyss.features.keepinventory.KeepInvConfig
+import com.mineinabyss.features.locks.LocksConfig
 import com.mineinabyss.features.misc.MiscConfig
 import com.mineinabyss.features.mobhealth.MobHealthConfig
 import com.mineinabyss.features.orthbanking.OrthBankConfig
@@ -34,12 +35,12 @@ class AbyssFeatureConfig(
     val customHud: Toggle = Toggle(),
     val descent: Toggle = Toggle(),
     val dialogs: Toggle = Toggle(),
-    val displayLocker: Toggle = Toggle(),
     val guilds: Toggle = Toggle(),
     val hubstorage: Toggle = Toggle(),
     val keepInventory: KeepInvConfig = KeepInvConfig(),
     val layers: Toggle = Toggle(),
     val locationPoints: Toggle = Toggle(),
+    val locks: LocksConfig = LocksConfig(),
     val menuButtons: Toggle = Toggle(),
     val lootCrates: Toggle = Toggle(),
     val mobHealth: MobHealthConfig = MobHealthConfig(),

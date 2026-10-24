@@ -58,7 +58,7 @@ dependencies {
     compileOnly(miaLibs.chatty)
     compileOnly(miaLibs.packy)
     compileOnly(miaLibs.extracommands)
-    compileOnly(miaLibs.minecraft.plugin.blocklocker)
+    compileOnly(miaLibs.minecraft.customblockdata)
     compileOnly(miaLibs.minecraft.plugin.hmccosmetics)
     compileOnly(miaLibs.minecraft.plugin.hibiscuscommons)
     compileOnly(miaLibs.minecraft.plugin.discordsrv)
@@ -218,11 +218,6 @@ paper {
             joinClasspath = true
         }
         register("MythicHUD") {
-            required = false
-            load = BEFORE
-            joinClasspath = true
-        }
-        register("BlockLocker") {
             required = false
             load = BEFORE
             joinClasspath = true

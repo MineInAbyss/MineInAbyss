@@ -74,6 +74,7 @@ fun OfflinePlayer.addMemberToGuild(member: OfflinePlayer): Boolean {
             it[guildRank] = GuildRank.MEMBER
             it[playerName] = member.name
         }
+        GuildMembershipCache.invalidate(member.uniqueId)
         player?.success("${member.name} joined your Guild!")
         added = true
 
@@ -251,6 +252,7 @@ fun OfflinePlayer.promotePlayerInGuild(member: OfflinePlayer) {
         Players.update({ Players.playerUUID eq member.uniqueId.toKotlinUuid() }) {
             it[guildRank] = newRank
         }
+        GuildMembershipCache.invalidate(member.uniqueId)
 
         val promoteMessage =
             "<aqua>You have been promoted to ${member.getGuildRank()} in <i>${player?.getGuildName()}"
@@ -282,6 +284,7 @@ fun OfflinePlayer.setGuildRank(member: OfflinePlayer, rank: GuildRank) {
         Players.update({ Players.playerUUID eq member.uniqueId.toKotlinUuid() }) {
             it[guildRank] = rank
         }
+        GuildMembershipCache.invalidate(member.uniqueId)
 
         val promoteMessage =
             "<aqua>Your guild rank in <i>${player?.getGuildName()}</i> has been set to <i>${rank.name}</i>"
@@ -341,6 +344,7 @@ fun OfflinePlayer.kickPlayerFromGuild(member: OfflinePlayer): Boolean {
         Players.deleteWhere {
             (playerUUID eq member.uniqueId.toKotlinUuid()) and (guildId eq guildID)
         }
+        GuildMembershipCache.invalidate(member.uniqueId)
 
         /* Message to actual kicked player online or offline */
         val kickMessage = "<red>You have been kicked from <i>${getGuildName()}"
@@ -391,6 +395,7 @@ fun Player.leaveGuild() {
         Players.deleteWhere {
             playerUUID eq uniqueId.toKotlinUuid()
         }
+        GuildMembershipCache.invalidate(uniqueId)
         val leftMessage = "<i>${player?.name}</i> has left your guild!"
         player?.success("You have left <i>${guildName}")
         owner.player?.warn(leftMessage) ?: GuildMessageQueue.insert {
@@ -400,12 +405,11 @@ fun Player.leaveGuild() {
 
 }
 
-fun OfflinePlayer.getGuildRank(): GuildRank? {
-    return transaction(abyss.db) {
-        val rank = Players.selectAll().where { Players.playerUUID eq uniqueId.toKotlinUuid() }.firstOrNull()?.get(Players.guildRank)
+fun OfflinePlayer.getGuildRank(): GuildRank? = getGuildMembership()?.rank
 
-        if (rank != null) return@transaction rank; else return@transaction null
-    }
+fun OfflinePlayer.getGuildMembership(): GuildMembership? = transaction(abyss.db) {
+    Players.selectAll().where { Players.playerUUID eq uniqueId.toKotlinUuid() }.firstOrNull()
+        ?.let { GuildMembership(it[Players.guildId], it[Players.guildRank]) }
 }
 
 fun OfflinePlayer.hasGuild(): Boolean {

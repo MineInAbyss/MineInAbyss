@@ -1,13 +1,12 @@
 package com.mineinabyss.components
 
+import com.mineinabyss.components.locks.LockRole
 import com.mineinabyss.geary.papermc.tracking.entities.toGeary
 import com.mineinabyss.geary.serialization.getOrSetPersisting
 import com.mineinabyss.geary.serialization.setPersisting
 import com.mineinabyss.idofront.serialization.UUIDSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import org.bukkit.Bukkit
-import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import java.util.*
 
@@ -25,9 +24,14 @@ data class PlayerData(
     var mittyTokensHeld: Int = 0,
     var showPlayerBalance: Boolean = true,
     var displayProfileArmor: Boolean = true,
-    var defaultDisplayLockState: Boolean = false,
-    var recentInteractEntity: @Serializable(with = UUIDSerializer::class) UUID? = null,
     var replant: Boolean = true,
+    val lockData: LockPlayerData = LockPlayerData(),
+
+    // Geary decodes with Cbor without ignoreUnknownKeys, so dropping these would reset existing player data
+    @Deprecated("Unused")
+    val defaultDisplayLockState: Boolean = false,
+    @Deprecated("Unused")
+    val recentInteractEntity: @Serializable(with = UUIDSerializer::class) UUID? = null,
 ) {
     val level: Int get() = exp.toInt() / 10 //TODO write a proper formula
 
@@ -35,9 +39,11 @@ data class PlayerData(
         this.exp += exp
     }
 
-    fun getRecentEntity(): Entity? {
-        return recentInteractEntity?.let { Bukkit.getEntity(it) }
-    }
+    @Serializable
+    data class LockPlayerData(
+        var lockTemplate: Map<@Serializable(with = UUIDSerializer::class) UUID, LockRole> = emptyMap(),
+        var lockGuildByDefault: Boolean = false,
+    )
 }
 
 @Deprecated(

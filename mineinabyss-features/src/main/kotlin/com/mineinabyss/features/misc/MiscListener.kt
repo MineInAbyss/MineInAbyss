@@ -1,7 +1,10 @@
 package com.mineinabyss.features.misc
 
-import com.mineinabyss.components.displaylocker.LockDisplayItem
-import com.mineinabyss.geary.papermc.tracking.entities.toGeary
+import com.mineinabyss.features.helpers.loaded
+import com.mineinabyss.features.locks.LockHolder
+import com.mineinabyss.features.locks.lockHolder
+import com.mineinabyss.features.locks.LocksFeature
+import com.mineinabyss.features.locks.LocksModule
 import com.mineinabyss.geary.papermc.nexo.NexoCustomBlock
 import com.mineinabyss.geary.papermc.withGeary
 import com.mineinabyss.geary.prefabs.PrefabKey
@@ -9,7 +12,6 @@ import com.mineinabyss.geary.prefabs.entityOfOrNull
 import com.mineinabyss.idofront.entities.rightClicked
 import com.mineinabyss.idofront.plugin.Plugins
 import com.nexomc.nexo.api.NexoBlocks
-import nl.rutgerkok.blocklocker.BlockLockerAPIv2
 import org.bukkit.Bukkit
 import org.bukkit.Effect
 import org.bukkit.GameMode
@@ -44,9 +46,7 @@ class MiscListener(private val config: MiscConfig) : Listener {
         if (hitEntity !is ItemFrame) return
         if (PotionEffectType.INVISIBILITY !in (entity.potionMeta.basePotionType?.potionEffects?.map { it.type } ?: emptyList())) return
         hitEntity?.location?.getNearbyEntitiesByType(ItemFrame::class.java, 1.0)?.forEach { frame ->
-            val lockable = frame.toGeary().get<LockDisplayItem>()
-            if (lockable?.lockState == true && player.uniqueId !in lockable.allowedAccess) return@forEach
-            frame.isVisible = false
+            if (!player.deniesUse(frame.lockHolder)) frame.isVisible = false
         }
     }
 
@@ -121,22 +121,27 @@ class MiscListener(private val config: MiscConfig) : Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     fun PlayerInteractEvent.onInteractPrivatedLectern() {
-        if (clickedBlock?.type != Material.LECTERN) return
-        val (block, state) = (clickedBlock ?: return) to (clickedBlock!!.state as? Lectern ?: return)
-        if (!rightClicked || !BlockLockerAPIv2.isProtected(block)) return
+        val block = clickedBlock?.takeIf { it.type == Material.LECTERN } ?: return
+        val state = block.state as? Lectern ?: return
+        if (!rightClicked) return
+        val holder = block.lockHolder
+        if (holder.read() == null) return
 
         if (item?.type == Material.WRITABLE_BOOK || item?.type == Material.WRITTEN_BOOK) {
-            if (BlockLockerAPIv2.isAllowed(player, block, true)) return
-            else if (state.inventory.isEmpty) player.openBook(item ?: return)
+            if (!player.deniesUse(holder)) return
+            if (state.inventory.isEmpty) player.openBook(item ?: return)
         } else if (!state.inventory.isEmpty) player.openInventory(state.inventory)
         isCancelled = true // Prevent "denied" message
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     fun PlayerTakeLecternBookEvent.onTakeBookPrivatedLectern() {
-        if (!BlockLockerAPIv2.isAllowed(player, lectern?.block ?: return, true))
-            isCancelled = true
+        val block = lectern?.block ?: return
+        if (player.deniesUse(block.lockHolder)) isCancelled = true
     }
+
+    private fun Player.deniesUse(holder: LockHolder) =
+        loaded<LocksModule>(LocksFeature)?.deniesUse(this, holder, notify = false) == true
 
     @EventHandler(priority = EventPriority.HIGHEST)
     fun PlayerEggThrowEvent.onEggThrow() {

@@ -13,7 +13,6 @@ import com.mineinabyss.features.abyss
 import com.mineinabyss.features.guilds.database.GuildRank
 import com.mineinabyss.features.guilds.extensions.*
 import com.mineinabyss.features.guilds.listeners.ChattyGuildListener
-import com.mineinabyss.features.guilds.listeners.GuildContainerSystem
 import com.mineinabyss.features.guilds.listeners.GuildListener
 import com.mineinabyss.features.guilds.menus.GuildMainMenu
 import com.mineinabyss.geary.papermc.tracking.entities.toGeary
@@ -29,9 +28,7 @@ import com.mineinabyss.idofront.features.singleConfig
 import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
-import com.mineinabyss.idofront.plugin.Plugins
 import kotlinx.serialization.Serializable
-import nl.rutgerkok.blocklocker.BlockLockerAPIv2
 import org.bukkit.entity.Player
 
 const val guildChannelId: String = "Guild Chat"
@@ -78,9 +75,6 @@ val GuildFeature = module("guilds") {
     listeners(GuildListener())
 
     //ProfileManager.startProfileFetching()
-
-    if (Plugins.isEnabled("BlockLocker"))
-        BlockLockerAPIv2.getPlugin().groupSystems.addSystem(GuildContainerSystem())
 
     if (abyss.isChattyLoaded) {
         listeners(ChattyGuildListener())

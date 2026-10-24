@@ -82,6 +82,7 @@ fun OfflinePlayer.createGuild(guildName: String) {
             it[guildRank] = GuildRank.OWNER
             it[playerName] = name
         }
+        GuildMembershipCache.invalidate(uniqueId)
     }
 }
 
@@ -145,6 +146,7 @@ fun Player.deleteGuild() {
         Players.deleteWhere {
             Players.guildId eq guildId
         }
+        GuildMembershipCache.invalidateAll()
 
         /* Message to owner */
         success("Your Guild has been deleted!")
@@ -181,6 +183,7 @@ fun Player.changeStoredGuildName(newGuildName: String) {
         Guilds.update({ Guilds.id eq guildId }) {
             it[name] = newGuildName
         }
+        GuildMembershipCache.invalidateName(guildId)
 
         val guildName = getGuildName()
         val changedNameMessage =
@@ -272,6 +275,10 @@ fun GuildName.getGuildId(): Int? {
         return@transaction Guilds.selectAll().where { Guilds.name.lowerCase() eq lowercase() }.firstOrNull()
             ?.get(Guilds.id)
     }
+}
+
+fun getGuildNameById(guildId: Int): GuildName? = transaction(abyss.db) {
+    Guilds.selectAll().where { Guilds.id eq guildId }.firstOrNull()?.get(Guilds.name)
 }
 
 fun GuildName.clearGuildJoinRequests() {

@@ -15,7 +15,6 @@ import com.mineinabyss.features.curse.CurseFeature
 import com.mineinabyss.features.custom_hud.CustomHudFeature
 import com.mineinabyss.features.descent.DescentFeature
 import com.mineinabyss.features.dialogs.DialogFeature
-import com.mineinabyss.features.displayLocker.DisplayLockerFeature
 import com.mineinabyss.features.goals.GoalFeature
 import com.mineinabyss.features.guilds.GuildFeature
 import com.mineinabyss.features.guilds.GuildsModule
@@ -29,6 +28,7 @@ import com.mineinabyss.features.keepinventory.KeepInvFeature
 import com.mineinabyss.features.layers.LayersContext
 import com.mineinabyss.features.layers.LayersFeature
 import com.mineinabyss.features.locations.LocationPointsFeature
+import com.mineinabyss.features.locks.LocksFeature
 import com.mineinabyss.features.lootcrates.LootCratesFeature
 import com.mineinabyss.features.menubuttons.MenuButtonsFeature
 import com.mineinabyss.features.misc.MiscFeature
@@ -162,11 +162,11 @@ class MineInAbyssPlugin : JavaPlugin(), AbyssContext {
             CustomHudFeature,
             DescentFeature,
             DialogFeature,
-            DisplayLockerFeature,
             GuildFeature,
             HubStorageFeature,
             KeepInvFeature,
             LayersFeature,
+            LocksFeature,
             LootCratesFeature,
             MenuButtonsFeature,
             MiscFeature,
