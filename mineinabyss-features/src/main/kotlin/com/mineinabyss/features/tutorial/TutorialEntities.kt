@@ -1,11 +1,7 @@
 package com.mineinabyss.features.tutorial
 
-import com.github.shynixn.mccoroutine.bukkit.launch
-import com.github.shynixn.mccoroutine.bukkit.ticks
 import com.mineinabyss.deeperworld.datastructures.Region
-import com.mineinabyss.features.abyss
-import com.mineinabyss.geary.papermc.tracking.entities.toGearyOrNull
-import com.mineinabyss.geary.serialization.setPersisting
+import com.mineinabyss.features.helpers.ClientEntities
 import com.mineinabyss.idofront.serialization.ColorSerializer
 import com.mineinabyss.idofront.serialization.LocationAltSerializer
 import com.mineinabyss.idofront.serialization.QuaternionfAltSerializer
@@ -13,7 +9,6 @@ import com.mineinabyss.idofront.serialization.Vector3fAltSerializer
 import com.mineinabyss.idofront.textcomponents.miniMsg
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
-import kotlinx.coroutines.delay
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.EncodeDefault.Mode.NEVER
 import kotlinx.serialization.SerialName
@@ -24,6 +19,7 @@ import org.bukkit.Color
 import org.bukkit.Location
 import org.bukkit.World
 import org.bukkit.entity.Display
+import org.bukkit.entity.Player
 import org.bukkit.entity.TextDisplay
 import org.bukkit.util.Transformation
 import org.joml.Quaternionf
@@ -34,10 +30,6 @@ interface TutorialContext {
     val tutorialEntities: Long2ObjectOpenHashMap<ObjectArrayList<TutorialEntity>>
     val entry: TutorialRegion
     val exit: TutorialRegion
-
-    fun spawnTutorialEntities() {
-        tutorialEntities.values.flatten().forEach(TutorialEntity::spawn)
-    }
 }
 
 @Serializable
@@ -79,28 +71,25 @@ data class TutorialEntity(
     @EncodeDefault(NEVER) val rightRotation: @Serializable(QuaternionfAltSerializer::class) Quaternionf = Quaternionf(),
     @EncodeDefault(NEVER) val seeThrough: Boolean = false,
 ) {
-    private fun TextDisplay.trackEntity(tutorial: TutorialEntity) {
-        toGearyOrNull()?.setPersisting(tutorial) ?: run {
-            abyss.launch {
-                delay(10.ticks)
-                trackEntity(tutorial)
-            }
-        }
+    @Transient
+    private val entity = ClientEntities.textDisplay(location.world).also { nms ->
+        nms.setPos(location.x, location.y, location.z)
+        nms.setRot(location.yaw, location.pitch)
+        val display = nms.bukkitEntity as TextDisplay
+        display.text(text.miniMsg())
+        display.textOpacity = textOpacity
+        display.lineWidth = lineWidth
+        display.backgroundColor = backgroundColor
+        display.isShadowed = shadow
+        display.isSeeThrough = seeThrough
+        display.alignment = alignment
+        display.billboard = billboard
+        display.transformation = Transformation(Vector3f(), leftRotation, scale, rightRotation)
     }
+    @Transient
+    internal val id = entity.id
+    @Transient
+    private val packets = ClientEntities.spawn(entity)
 
-    fun spawn() {
-        if (location.isChunkLoaded) location.world.spawn(location, TextDisplay::class.java) { textDisplay ->
-            textDisplay.text(text.miniMsg())
-            textDisplay.billboard = billboard
-            textDisplay.textOpacity = textOpacity
-            textDisplay.lineWidth = lineWidth
-            textDisplay.alignment = alignment
-            textDisplay.isShadowed = shadow
-            textDisplay.backgroundColor = backgroundColor
-            textDisplay.transformation = Transformation(textDisplay.transformation.translation, leftRotation, scale, rightRotation)
-            textDisplay.isSeeThrough = seeThrough
-
-            textDisplay.isPersistent = false
-        }.trackEntity(this)
-    }
+    fun send(player: Player) = ClientEntities.send(player, packets)
 }

@@ -2,11 +2,11 @@ package com.mineinabyss.features.tutorial
 
 import com.mineinabyss.deeperworld.datastructures.CubePoint
 import com.mineinabyss.features.hubstorage.isInHub
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerMoveEvent
-import org.bukkit.event.world.ChunkLoadEvent
 
 class TutorialListener(
     val tutorial: TutorialContext,
@@ -17,8 +17,8 @@ class TutorialListener(
     }
 
     @EventHandler
-    fun ChunkLoadEvent.onChunkLoad() {
-        tutorial.tutorialEntities[chunk.chunkKey]?.forEach(TutorialEntity::spawn)
+    fun PlayerChunkLoadEvent.onChunkLoad() {
+        tutorial.tutorialEntities[chunk.chunkKey]?.filter { it.location.world == chunk.world }?.forEach { it.send(player) }
     }
 
     @EventHandler
