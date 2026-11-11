@@ -8,14 +8,12 @@ import com.mineinabyss.features.helpers.Text
 import com.mineinabyss.features.helpers.TitleItem
 import com.mineinabyss.features.helpers.ui.composables.Button
 import com.mineinabyss.guiy.components.Item
-import com.mineinabyss.guiy.components.VerticalGrid
 import com.mineinabyss.guiy.components.canvases.CHEST_WIDTH
 import com.mineinabyss.guiy.components.canvases.Chest
-import com.mineinabyss.guiy.components.lists.NavbarPosition
 import com.mineinabyss.guiy.components.lists.ScrollDirection
-import com.mineinabyss.guiy.components.lists.Scrollable
 import com.mineinabyss.guiy.components.lists.ScrollableState
 import com.mineinabyss.guiy.components.lists.VerticalScrollbarTrack
+import com.mineinabyss.guiy.components.lists.VerticalScrollingGrid
 import com.mineinabyss.guiy.modifiers.scroll.onScroll
 import com.mineinabyss.guiy.modifiers.scroll.scrollableWhenEmpty
 import com.mineinabyss.idofront.textcomponents.miniMsg
@@ -49,18 +47,12 @@ fun GuildUIScope.GuildLookupListScreen(
     val state = remember(sorted) { ScrollableState(ScrollDirection.VERTICAL) }
 
     Box(Modifier.size(CHEST_WIDTH.dp, CHEST_HEIGHT.dp).onScroll { state.scroll(delta) }.scrollableWhenEmpty()) {
-        Box(Modifier.size(GRID_WIDTH.dp, GRID_HEIGHT.dp)) {
-            Scrollable(sorted, state = state, navbarPosition = NavbarPosition.END, scrollbar = {}) { page ->
-                VerticalGrid(Modifier.size(GRID_WIDTH.dp, GRID_HEIGHT.dp)) {
-                    page.forEach { guild ->
-                        Button(onClick = {
-                            if (player.hasGuild() && player.getGuildName().equals(guild.guildName, true)) onNavigateToMemberList()
-                            else onNavigateToLookupMembers(guild.guildName)
-                        }) {
-                            Item(guildHead(guild))
-                        }
-                    }
-                }
+        VerticalScrollingGrid(sorted, GRID_WIDTH, GRID_HEIGHT, state = state) { guild ->
+            Button(onClick = {
+                if (player.hasGuild() && player.getGuildName().equals(guild.guildName, true)) onNavigateToMemberList()
+                else onNavigateToLookupMembers(guild.guildName)
+            }) {
+                Item(guildHead(guild))
             }
         }
         VerticalScrollbarTrack(state, CHEST_HEIGHT, TitleItem.scrollbarModel, Modifier.offset(GRID_WIDTH.dp, 0.dp))
