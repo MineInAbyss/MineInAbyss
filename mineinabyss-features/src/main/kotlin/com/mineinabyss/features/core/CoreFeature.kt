@@ -1,11 +1,16 @@
 package com.mineinabyss.features.core
 
 import com.github.shynixn.mccoroutine.bukkit.launch
+import com.mineinabyss.dependencies.addCloseable
 import com.mineinabyss.dependencies.get
 import com.mineinabyss.dependencies.module
 import com.mineinabyss.dependencies.new
+import com.mineinabyss.dependencies.single
+import com.mineinabyss.features.core.signsearch.SignSearch
+import com.mineinabyss.features.core.signsearch.signSearchCommands
 import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.idofront.features.listeners
+import com.mineinabyss.idofront.features.mainCommand
 import com.mineinabyss.idofront.features.plugin
 import com.mineinabyss.idofront.features.task
 import com.mineinabyss.idofront.plugin.Plugins
@@ -36,6 +41,12 @@ val CoreFeature = module("core") {
     config.serverLinks.forEach {
         Bukkit.getServerLinks().addLink(it.displayName, it.url)
     }
+
+    val signSearch = SignSearch()
+    single { signSearch }
+    addCloseable { signSearch.cancel() }
+}.mainCommand {
+    signSearchCommands()
 }
 
 @Serializable
