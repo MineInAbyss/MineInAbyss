@@ -4,10 +4,13 @@ import com.mineinabyss.components.locks.LockData
 import com.mineinabyss.components.locks.lockData
 import com.mineinabyss.components.playerDataOrNull
 import com.mineinabyss.features.locks.display.PadlockDisplays
+import com.mineinabyss.features.locks.menus.LockMenu
+import com.mineinabyss.features.locks.menus.LockSettingsMenu
 import com.mineinabyss.features.locks.select.LockSelectMode
 import com.mineinabyss.geary.papermc.datastore.decodePrefabs
 import com.mineinabyss.geary.papermc.toGeary
 import com.mineinabyss.geary.papermc.tracking.items.ItemTracking
+import com.mineinabyss.guiy.canvas.guiy
 import org.bukkit.*
 import org.bukkit.block.Block
 import org.bukkit.block.data.type.Chest
@@ -55,9 +58,12 @@ class LocksModule(val config: LocksConfig, val messages: LockMessages, custom: C
     fun openMenu(player: Player, holders: List<LockHolder>) {
         val manageable = holders.filter(player::canManage)
         if (manageable.isEmpty()) return messages.error(player, messages.cannotManage)
+
+        guiy(player) { LockMenu(this, player, manageable) }
     }
 
     fun openSettings(player: Player) {
+        guiy(player) { LockSettingsMenu(this, player) }
     }
 
     // The client retries a denied main hand click with the off hand, which would open or use what the lock item was aimed at
