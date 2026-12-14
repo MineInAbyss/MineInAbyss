@@ -134,7 +134,7 @@ class MiscListener(private val config: MiscConfig) : Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     fun PlayerTakeLecternBookEvent.onTakeBookPrivatedLectern() {
-        if (!BlockLockerAPIv2.isAllowed(player, lectern.block, true))
+        if (!BlockLockerAPIv2.isAllowed(player, lectern?.block ?: return, true))
             isCancelled = true
     }
 

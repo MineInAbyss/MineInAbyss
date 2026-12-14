@@ -40,6 +40,7 @@ class AbyssFeatureConfig(
     val keepInventory: KeepInvConfig = KeepInvConfig(),
     val layers: Toggle = Toggle(),
     val locationPoints: Toggle = Toggle(),
+    val menuButtons: Toggle = Toggle(),
     val lootCrates: Toggle = Toggle(),
     val mobHealth: MobHealthConfig = MobHealthConfig(),
     val misc: MiscConfig = MiscConfig(),

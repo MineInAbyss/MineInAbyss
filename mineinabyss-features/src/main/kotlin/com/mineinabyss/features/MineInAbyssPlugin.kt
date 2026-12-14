@@ -30,6 +30,7 @@ import com.mineinabyss.features.layers.LayersContext
 import com.mineinabyss.features.layers.LayersFeature
 import com.mineinabyss.features.locations.LocationPointsFeature
 import com.mineinabyss.features.lootcrates.LootCratesFeature
+import com.mineinabyss.features.menubuttons.MenuButtonsFeature
 import com.mineinabyss.features.misc.MiscFeature
 import com.mineinabyss.features.mobhealth.MobHealthFeature
 import com.mineinabyss.features.music.MusicFeature
@@ -167,6 +168,7 @@ class MineInAbyssPlugin : JavaPlugin(), AbyssContext {
             KeepInvFeature,
             LayersFeature,
             LootCratesFeature,
+            MenuButtonsFeature,
             MiscFeature,
             MobHealthFeature,
             MusicFeature,
