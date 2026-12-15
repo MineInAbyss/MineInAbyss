@@ -5,18 +5,15 @@ import org.bukkit.util.Vector
 import kotlin.math.pow
 import kotlin.math.tan
 
-object PlaneLayout {
-    const val PLANE_DISTANCE = 2.0
-    const val NEAR_DISTANCE = 1.9
-    const val PAGE_ASPECT = 2.0
-    const val PAGE_SCALE = 0.75
-    private const val DEFAULT_FOV = 70.0
-    private val halfHeight = PLANE_DISTANCE * tan(Math.toRadians(DEFAULT_FOV / 2))
-
-    val pageHeightBlocks = 2 * halfHeight * PAGE_SCALE
-    val pageWidthBlocks = pageHeightBlocks * PAGE_ASPECT
-
-    const val TEXT_PIXEL = 0.025
+/**
+ * Must match the screen's post effect
+ * @property scale Share of the screen height the page spans
+ */
+data class PlaneLayout(val aspect: Double = 2.0, val scale: Double = REFERENCE_SCALE) {
+    val pageHeightBlocks = 2 * HALF_HEIGHT * scale
+    val pageWidthBlocks = pageHeightBlocks * aspect
+    val textZoom = scale / REFERENCE_SCALE
+    private val textPixel = TEXT_PIXEL * textZoom
 
     fun worldAt(eye: Location, x: Double, y: Double, depth: Double = PLANE_DISTANCE): Location {
         val k = depth / PLANE_DISTANCE
@@ -29,19 +26,37 @@ object PlaneLayout {
             .add(up.multiply((0.5 - y) * pageHeightBlocks * k))
     }
 
-    fun textHeight(pixels: Number, scale: Float) = pixels.toDouble() * TEXT_PIXEL * scale / pageHeightBlocks
-    fun textWidth(pixels: Number, scale: Float) = pixels.toDouble() * TEXT_PIXEL * scale / pageWidthBlocks
+    fun textHeight(pixels: Number, scale: Float) = pixels.toDouble() * textPixel * scale / pageHeightBlocks
+    fun textWidth(pixels: Number, scale: Float) = pixels.toDouble() * textPixel * scale / pageWidthBlocks
+    /** Pixel row `row` of a glyph sits (2 + ascent - row) px above the display origin */
+    fun glyphRow(ascent: Int, row: Number, scale: Float) = textHeight(2 + ascent - row.toDouble(), scale)
+    fun widthInPixels(w: Double, scale: Float) = w * pageWidthBlocks / (textPixel * scale)
+    fun heightInPixels(h: Double, scale: Float) = h * pageHeightBlocks / (textPixel * scale)
+
+    /** Text wraps at a whole number of pixels, the spare pixel keeps fitted text from wrapping */
+    fun scaleToFit(w: Double, pixels: Int, max: Float) = minOf(max, (w * pageWidthBlocks / ((pixels + 1) * textPixel)).toFloat())
+
+    companion object {
+        /** Text scales are tuned for a page this share of the screen high, other layouts draw text in proportion so page-unit layouts stay put */
+        const val REFERENCE_SCALE = 0.75
+        const val PLANE_DISTANCE = 2.0
+        const val NEAR_DISTANCE = 1.9
+        const val TEXT_PIXEL = 0.025
+        private const val DEFAULT_FOV = 70.0
+        private val HALF_HEIGHT = PLANE_DISTANCE * tan(Math.toRadians(DEFAULT_FOV / 2))
+
+        val DEFAULT = PlaneLayout()
+    }
 }
 
 // In page units, x and y are the top left corner
 data class Box(val x: Double, val y: Double, val w: Double, val h: Double) {
     fun contains(cx: Float, cy: Float) = cx >= x && cx <= x + w && cy >= y && cy <= y + h
 
-    // Page x spans twice the distance of page y
-    fun distanceSq(cx: Float, cy: Float) = ((cx - x - w / 2) * PlaneLayout.PAGE_ASPECT).pow(2) + (cy - y - h / 2).pow(2)
+    fun distanceSq(cx: Float, cy: Float, aspect: Double) = ((cx - x - w / 2) * aspect).pow(2) + (cy - y - h / 2).pow(2)
 }
 
-class PlaneView(val eye: Location, val fit: Double) {
-    fun at(x: Double, y: Double, depth: Double = PlaneLayout.PLANE_DISTANCE) = PlaneLayout.worldAt(eye, x, y, depth * fit)
-    fun scale(scale: Float) = (scale * fit).toFloat()
+class PlaneView(val eye: Location, val fit: Double, val layout: PlaneLayout) {
+    fun at(x: Double, y: Double, depth: Double = PlaneLayout.PLANE_DISTANCE) = layout.worldAt(eye, x, y, depth * fit)
+    fun scale(scale: Float) = (scale * fit * layout.textZoom).toFloat()
 }

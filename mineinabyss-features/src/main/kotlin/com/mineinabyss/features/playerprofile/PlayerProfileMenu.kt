@@ -216,11 +216,13 @@ fun DiscordButton(player: OfflinePlayer) {
 }
 
 @Composable
-fun DisplayRanks(player: OfflinePlayer): String {
-    return player.luckpermGroups.asSequence().filter { it in sortedRanks }.sortedBy { sortedRanks[it] }.toMutableList()
-        .apply { player.luckpermGroups.firstOrNull { "patreon" in it || "supporter" in it }?.apply(::addFirst) }
-        .take(3).joinToString("") { ":space_-1::player_profile_rank_$it:" }
-}
+fun DisplayRanks(player: OfflinePlayer): String =
+    displayRanks(player.luckpermGroups).joinToString("") { ":space_-1::player_profile_rank_$it:" }
+
+fun displayRanks(groups: Collection<String>): List<String> = buildList {
+    groups.firstOrNull { "patreon" in it || "supporter" in it }?.let(::add)
+    addAll(groups.filter { it in sortedRanks }.sortedBy { sortedRanks[it] })
+}.take(3)
 
 val sortedRanks =
     listOf(

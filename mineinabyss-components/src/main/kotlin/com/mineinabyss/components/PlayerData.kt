@@ -25,6 +25,7 @@ data class PlayerData(
     var showPlayerBalance: Boolean = true,
     var displayProfileArmor: Boolean = true,
     var replant: Boolean = true,
+    var showWelcomeMessage: Boolean = true,
     val lockData: LockPlayerData = LockPlayerData(),
 
     // Geary decodes with Cbor without ignoreUnknownKeys, so dropping these would reset existing player data

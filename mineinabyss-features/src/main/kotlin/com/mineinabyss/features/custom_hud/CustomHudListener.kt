@@ -4,6 +4,7 @@ import com.github.shynixn.mccoroutine.bukkit.launch
 import com.github.shynixn.mccoroutine.bukkit.ticks
 import com.mineinabyss.packy.config.packy
 import io.lumine.mythichud.api.HudHolder
+import io.lumine.mythichud.api.event.HUDLayoutAddEvent
 import kotlinx.coroutines.delay
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -11,6 +12,11 @@ import org.bukkit.event.player.PlayerResourcePackStatusEvent
 import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status
 
 class CustomHudListener(private val feature: CustomHudModule) : Listener {
+    @EventHandler
+    fun HUDLayoutAddEvent.onAddLayout() {
+        if (feature.isSuppressed(player)) isCancelled = true
+    }
+
     @EventHandler
     fun PlayerResourcePackStatusEvent.onResourcepackLoad() {
         if (!player.isOnline) return

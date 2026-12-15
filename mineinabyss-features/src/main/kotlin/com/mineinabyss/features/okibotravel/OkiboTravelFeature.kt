@@ -3,7 +3,7 @@ package com.mineinabyss.features.okibotravel
 import com.mineinabyss.dependencies.*
 import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.okibotravel.menu.OkiboMapMenu
-import com.mineinabyss.features.overlay.OverlayListener
+import com.mineinabyss.features.overlay.OverlayFeature
 import com.mineinabyss.features.overlay.Overlays
 import com.mineinabyss.idofront.commands.brigadier.Args
 import com.mineinabyss.idofront.commands.brigadier.oneOf
@@ -19,8 +19,9 @@ val OkiboTravelFeature = module("okibo-travel") {
     val repo by single { new(::OkiboRepository) }
     single { new(::OkiboMapMenu) }
 
-    listeners(new(::OkiboTravelListener), OkiboCameraListener(config.camera), OverlayListener)
-    addCloseable { Overlays.closeAll() }
+    singleModule(OverlayFeature)
+    listeners(new(::OkiboTravelListener), OkiboCameraListener(config.camera))
+    addCloseable { Overlays.closeAll { it is OkiboMapMenu.Screen } }
     addCloseable { Bukkit.getOnlinePlayers().forEach(Player::resetOkiboCamera) }
 
     launch {

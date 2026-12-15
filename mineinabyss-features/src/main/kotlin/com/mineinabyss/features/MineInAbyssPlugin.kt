@@ -16,6 +16,7 @@ import com.mineinabyss.features.custom_hud.CustomHudFeature
 import com.mineinabyss.features.descent.DescentFeature
 import com.mineinabyss.features.dialogs.DialogFeature
 import com.mineinabyss.features.goals.GoalFeature
+import com.mineinabyss.features.guidebook.GuideBookFeature
 import com.mineinabyss.features.guilds.GuildFeature
 import com.mineinabyss.features.guilds.GuildsModule
 import com.mineinabyss.features.guilds.database.GuildJoinQueue
@@ -188,6 +189,7 @@ class MineInAbyssPlugin : JavaPlugin(), AbyssContext {
             GoalFeature,
             RespawnFeature,
             WhistleFeature,
+            GuideBookFeature,
         )
         di.scope.load(MainCommandFeature)
         if (isPlaceholderApiLoaded) Placeholders().register()

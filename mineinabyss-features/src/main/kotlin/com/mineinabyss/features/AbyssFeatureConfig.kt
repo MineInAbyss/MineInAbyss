@@ -63,5 +63,6 @@ class AbyssFeatureConfig(
     val goals: Toggle = Toggle(),
     val respawn: Toggle = Toggle(),
     val whistle: Toggle = Toggle(),
+    val guidebook: Toggle = Toggle(),
 ) {
 }
