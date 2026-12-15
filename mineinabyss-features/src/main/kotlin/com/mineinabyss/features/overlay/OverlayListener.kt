@@ -63,7 +63,7 @@ object OverlayListener : Listener {
         Overlays.close(player as? Player ?: return)
     }
 
-    // The player's own inventory opens client side, the first click in it is the earliest signal
+    /** The player's own inventory opens client side, the first click in it is the earliest signal */
     @EventHandler
     fun InventoryClickEvent.onClickInventory() {
         val player = (whoClicked as? Player)?.takeIf { Overlays.session(it) != null } ?: return
@@ -98,5 +98,8 @@ object OverlayListener : Listener {
     fun PlayerJoinEvent.onJoin() = Overlays.clearIfStale(player)
 
     @EventHandler
-    fun PlayerQuitEvent.onQuit() = Overlays.close(player)
+    fun PlayerQuitEvent.onQuit() {
+        Overlays.close(player)
+        Overlays.forget(player)
+    }
 }

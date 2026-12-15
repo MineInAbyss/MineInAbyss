@@ -4,6 +4,7 @@ import com.github.shynixn.mccoroutine.bukkit.launch
 import com.mineinabyss.features.abyss
 import com.mineinabyss.features.okibotravel.OkiboModelConfig
 import com.mineinabyss.idofront.time.ticks
+import com.mineinabyss.features.overlay.Figures
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.PlaneLayout
 import com.mineinabyss.features.overlay.PlaneView
@@ -24,7 +25,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val RIDER_DROP = 0.6
-private const val TURN = 15.0
+private val TURN = Math.toRadians(15.0)
 private const val FILL = 0.8
 private const val DEPTH = 2.7
 private const val FOOTING = 0.08
@@ -32,13 +33,11 @@ private const val FOOTING = 0.08
 class OkiboRiderElement private constructor(
     override val x: Double,
     override val y: Double,
-    override val w: Double,
-    override val h: Double,
-    val okibo: OkiboModelConfig,
+    override val width: Double,
+    override val height: Double,
+    private val okibo: OkiboModelConfig,
 ) : PlaneElement {
-    override val label: String? = null
-    override val onClick: (() -> Unit)? = null
-    override val key = "okibo_rider:$x:$y:$w:$h"
+    override val key = "okibo_rider:$x:$y:$width:$height"
     private var rig: Rig? = null
 
     companion object {
@@ -48,18 +47,16 @@ class OkiboRiderElement private constructor(
 
     private fun origin(view: PlaneView): Location {
         val forward = view.eye.direction.setY(0).normalize()
-        val turn = Math.toRadians(TURN)
-        return view.at(x + w / 2, y + h - FOOTING, DEPTH).apply {
-            direction = forward.clone().crossProduct(Vector(0, 1, 0)).multiply(cos(turn)).subtract(forward.multiply(sin(turn)))
+        return view.at(x + width / 2, y + height - FOOTING, DEPTH).apply {
+            direction = forward.clone().crossProduct(Vector(0, 1, 0)).multiply(cos(TURN)).subtract(forward.multiply(sin(TURN)))
             pitch = 0f
         }
     }
 
     private fun scale(view: PlaneView): Double {
         val k = view.fit * DEPTH / PlaneLayout.PLANE_DISTANCE
-        val turn = Math.toRadians(TURN)
-        val across = okibo.length * cos(turn) + okibo.width * sin(turn)
-        return minOf(FILL * w * PlaneLayout.pageWidthBlocks * k / across, h * PlaneLayout.pageHeightBlocks * k / okibo.riderTop)
+        val across = okibo.length * cos(TURN) + okibo.width * sin(TURN)
+        return minOf(FILL * width * view.layout.pageWidthBlocks * k / across, height * view.layout.pageHeightBlocks * k / okibo.riderTop)
     }
 
     override fun spawn(player: Player, view: PlaneView) {
@@ -74,8 +71,6 @@ class OkiboRiderElement private constructor(
         previous.rig = null
         return true
     }
-
-    override fun hover(on: Boolean) {}
 
     override fun remove() {
         rig?.remove()
@@ -118,9 +113,7 @@ class OkiboRiderElement private constructor(
 
         fun remove() {
             follower.cancel()
-            runCatching { modeled.destroy() }
-            dummy.isRemoved = true
-            listOfNotNull(backpack, rider, seat).forEach(Entity::remove)
+            discard(modeled, dummy, listOfNotNull(backpack, rider, seat))
         }
 
         companion object {
@@ -142,22 +135,24 @@ class OkiboRiderElement private constructor(
                 return runCatching {
                     model.animationHandler.playAnimation(okibo.walkAnimation, 0.0, 0.0, 1.0, true)
                     val seatAt = root.clone().add(0.0, (okibo.bodyPivot + okibo.saddle) * scale, 0.0)
-                    val seat = Figures.markerStand(player, seatAt, 1.0).also(spawned::add)
+                    val seat = Figures.stand(player, seatAt, 1.0).also(spawned::add)
                     val rider = Figures.mannequin(player, player, seatAt.clone().subtract(0.0, RIDER_DROP * scale, 0.0), scale)
                         .also { spawned += it; seat.addPassenger(it) }
                     val backpack = Figures.backpack(player)?.let { item ->
-                        Figures.markerStand(player, rider.location.add(0.0, 1.8 * scale, 0.0), scale).also {
+                        Figures.stand(player, rider.location.add(0.0, Figures.HEIGHT * scale, 0.0), scale).also {
                             spawned += it
                             it.equipment.setHelmet(item)
                             rider.addPassenger(it)
                         }
                     }
                     Rig(okibo, dummy, modeled, model, seat, rider, backpack)
-                }.onFailure {
-                    runCatching { modeled.destroy() }
-                    dummy.isRemoved = true
-                    spawned.forEach(Entity::remove)
-                }.getOrThrow()
+                }.onFailure { discard(modeled, dummy, spawned) }.getOrThrow()
+            }
+
+            private fun discard(modeled: ModeledEntity, dummy: Dummy<*>, entities: List<Entity>) {
+                runCatching { modeled.destroy() }
+                dummy.isRemoved = true
+                entities.forEach(Entity::remove)
             }
         }
     }

@@ -31,6 +31,22 @@ fun Player.unequipCosmeticHat() = this.cosmeticUser?.removeCosmeticSlot(Cosmetic
 
 internal val Player.cosmeticUser get() = CosmeticUsers.getUser(this)
 
+/**
+ * The client unmounts the packet backpack when its owner is hidden, and HMCCosmetics keeps moving it to the owner.
+ * The viewer stays on HMCCosmetics' viewer list, so the backpack stays gone instead of being spawned again
+ */
+fun Player.hideCosmeticBackpack(viewer: Player) {
+    val backpack = cosmeticUser?.userBackpackManager ?: return
+    HMCCPacketManager.sendEntityDestroyPacket(backpack.entityManager.ids, listOf(viewer))
+}
+
+/** HMCCosmetics only spawns and mounts the backpack for viewers new to its list */
+fun Player.showCosmeticBackpack(viewer: Player) {
+    val user = cosmeticUser ?: return
+    val viewers = user.userBackpackManager?.entityManager?.viewers ?: return
+    if (viewers.remove(viewer)) user.updateCosmetic(CosmeticSlot.BACKPACK)
+}
+
 fun CosmeticUser.equipWhistleCosmetic() {
     val player = player?.takeIf { it.location.layer?.equipWhistleCosmetic == true } ?: return
     val backpack = (getCosmetic(CosmeticSlot.BACKPACK) as? CosmeticBackpackType) ?: return addCosmetic(EmptyBackpackCosmetic)

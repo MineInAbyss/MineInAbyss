@@ -1,6 +1,7 @@
 package com.mineinabyss.features.layers
 
 //import com.mineinabyss.eternalfortune.api.events.PlayerCreateGraveEvent
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import com.mineinabyss.deeperworld.datastructures.Region
 import com.mineinabyss.deeperworld.datastructures.Section
 import com.mineinabyss.deeperworld.deeperWorld
@@ -9,6 +10,7 @@ import com.mineinabyss.deeperworld.event.PlayerChangeSectionEvent
 import com.mineinabyss.deeperworld.event.PlayerDescendEvent
 import com.mineinabyss.deeperworld.sections.section
 import com.mineinabyss.features.helpers.layer
+import com.mineinabyss.features.helpers.markVisited
 import com.mineinabyss.features.hubstorage.isInHub
 import com.mineinabyss.idofront.textcomponents.miniMsg
 import com.mineinabyss.idofront.time.inWholeTicks
@@ -29,6 +31,7 @@ import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockFromToEvent
 import org.bukkit.event.entity.FoodLevelChangeEvent
 import org.bukkit.event.entity.PlayerDeathEvent
+import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerTeleportEvent
 import kotlin.math.max
 import kotlin.time.Duration.Companion.seconds
@@ -54,6 +57,22 @@ class LayerListener : Listener {
         player.showTitle(Title.title(toLayer.name.miniMsg(), toLayer.subtitle, times))
         player.setCooldown(titleCooldown, 2.seconds.inWholeTicks.toInt())
     }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun PlayerAscendEvent.recordVisit() = player.markVisited(toSection.layer)
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun PlayerDescendEvent.recordVisit() = player.markVisited(toSection.layer)
+
+    /** Gondolas and warps teleport straight into a layer without a section change */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun PlayerTeleportEvent.recordVisit() = player.markVisited(to.layer)
+
+    @EventHandler
+    fun PlayerJoinEvent.recordVisit() = player.markVisited(player.location.layer)
+
+    @EventHandler
+    fun PlayerPostRespawnEvent.recordVisit() = player.markVisited(respawnedLocation.layer)
 
     @EventHandler
     fun PlayerAscendEvent.onPlayerChangeSection() { player.sendWorldBorderPackets(toSection) }
