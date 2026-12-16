@@ -71,7 +71,7 @@ class MiscListener(private val config: MiscConfig) : Listener {
             if (newBlock.type != Material.DIRT) continue
             newBlock.type = Material.GRASS_BLOCK
             if (Random.nextDouble() < 0.5) newBlock.location.getNearbyPlayers(16.0).forEach { p ->
-                p.playEffect(newBlock.location, Effect.BONE_MEAL_USE, null)
+                p.playEffect(newBlock.location, Effect.BONE_MEAL_USE, 5)
             }
         }
     }
