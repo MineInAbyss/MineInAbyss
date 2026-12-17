@@ -1,14 +1,17 @@
 package com.mineinabyss.features.patreons
 
 import com.mineinabyss.chatty.components.chattyNickname
+import com.mineinabyss.components.editPlayerData
 import com.mineinabyss.components.players.PatreonPerks
 import com.mineinabyss.features.abyss
 import com.mineinabyss.features.helpers.luckPerms
 import com.mineinabyss.geary.papermc.tracking.entities.toGeary
 import com.mineinabyss.geary.serialization.setPersisting
+import com.mineinabyss.idofront.messaging.success
 import net.luckperms.api.node.NodeType
 import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
+import java.time.YearMonth
 import java.util.concurrent.TimeUnit
 
 const val KEEP_NICKNAME_PERMISSION = "mineinabyss.patreon.keepnickname"
@@ -38,10 +41,19 @@ val Player.patreonEmotePrefix: String
         return "<white>:$emote::space_2:</white>"
     }
 
-fun Player.revokeLapsedPatreonPerks() {
+fun Player.revokeExpiredPatreonPerks() {
     if (chattyNickname == null || patreonTier > 0 || hasPermission(KEEP_NICKNAME_PERMISSION)) return
     chattyNickname = null
     abyss.logger.i("Removed nickname from $name as they are no longer a Patreon supporter")
+}
+
+fun Player.redeemMonthlyPatreonTokens() {
+    val tier = patreonTier.takeIf { it > 0 } ?: return
+    val month = YearMonth.now().toString().takeUnless { it == patreonPerks.tokenRedeemedMonth } ?: return
+
+    editPlayerData { mittyTokensHeld += tier }
+    editPatreonPerks { copy(tokenRedeemedMonth = month) }
+    success("You received $tier Mitty token${if (tier == 1) "" else "s"} for supporting us on Patreon this month!")
 }
 
 fun Player.migrateLegacyPatreonPrefix() {

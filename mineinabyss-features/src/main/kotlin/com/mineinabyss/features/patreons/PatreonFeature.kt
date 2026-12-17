@@ -18,7 +18,6 @@ import com.mineinabyss.idofront.messaging.success
 import kotlinx.serialization.Serializable
 import net.luckperms.api.event.user.UserDataRecalculateEvent
 import org.bukkit.Bukkit
-import java.time.YearMonth
 
 @Serializable
 class PatreonConfig(
@@ -31,32 +30,22 @@ val PatreonFeature = module("patreon") {
     require(get<AbyssFeatureConfig>().patreon.enabled) { "Patreon feature is disabled" }
     requirePlugins("LuckPerms", "Chatty")
 
-    listeners(PatreonListener())
+    val listener = PatreonListener()
+    listeners(listener)
 
     // Fires async and for every data change, including losing a Patreon group while online
     val recalculation = luckPerms.eventBus.subscribe(abyss, UserDataRecalculateEvent::class.java) { event ->
         val uuid = event.user.uniqueId
-        nextTick { Bukkit.getPlayer(uuid)?.revokeLapsedPatreonPerks() }
+        nextTick {
+            val player = Bukkit.getPlayer(uuid) ?: return@nextTick
+            player.revokeExpiredPatreonPerks()
+            if (!listener.isAwaitingRoleSync(uuid)) player.redeemMonthlyPatreonTokens()
+        }
     }
     addCloseable { recalculation.close() }
 }.mainCommand {
     "patreon" {
         description = "Patreon-supporter related commands"
-        "token" {
-            description = "Redeem token"
-            executes.asPlayer {
-                val tier = player.patreonTier
-                if (tier == 0) return@asPlayer player.error("This command is only for Patreon supporters!")
-
-                val month = YearMonth.now().toString()
-                if (player.patreonPerks.tokenRedeemedMonth == month)
-                    return@asPlayer player.error("You can only redeem this once a month")
-
-                player.editPlayerData { mittyTokensHeld += tier }
-                player.editPatreonPerks { copy(tokenRedeemedMonth = month) }
-                player.success("You redeemed a token for this month!")
-            }
-        }
         "prefix" {
             description = "Change your prefix emote"
             "remove" {
