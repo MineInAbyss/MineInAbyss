@@ -9,7 +9,7 @@ import kotlin.time.Duration
 @Serializable
 class MobHealthConfig(
     val enabled: Boolean = false,
-    @YamlComment("Style for mobs whose mineinabyss:show_health_bar names a style that is not defined below")
+    @YamlComment("Style for mobs whose mineinabyss:mob_health_bar names a style that is not defined below")
     val defaultStyle: String = "default",
     val styles: Map<String, HealthBarStyle> = mapOf("default" to HealthBarStyle()),
     @YamlComment("How long a player keeps seeing the bar after their last hit")

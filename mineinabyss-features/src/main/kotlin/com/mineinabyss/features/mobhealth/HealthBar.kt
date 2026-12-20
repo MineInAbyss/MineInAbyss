@@ -24,11 +24,12 @@ class HealthBar(
     private val visibleTicks: Int,
     private val mob: LivingEntity,
     anchorBone: String,
+    scaleMultiplier: Float,
 ) {
     private val aboveModel = mob.visualHeight() + MARGIN
     private val bone = mob.bone(anchorBone)?.let { it to 0f } ?: mob.headBone()?.let { it to headLift(it) }
 
-    private val scale = ((mob.visualWidth() * WIDTH_SHARE).coerceIn(WIDTH_RANGE) / (glyphs.linePixels * BLOCKS_PER_PIXEL)).toFloat()
+    private val scale = ((mob.visualWidth() * WIDTH_SHARE).coerceAtLeast(MIN_WIDTH) / (glyphs.linePixels * BLOCKS_PER_PIXEL)).toFloat() * scaleMultiplier
     private val frame = spawnLayer(0)
     private val trailLayer = spawnLayer(1)
     private val fillLayer = spawnLayer(2)
@@ -108,7 +109,7 @@ class HealthBar(
         const val MARGIN = 0.1
         const val MIN_HEAD_LIFT = 0.25
         const val WIDTH_SHARE = 0.35
-        val WIDTH_RANGE = 0.4..1.5
+        const val MIN_WIDTH = 0.4
         const val LAYER_GAP = 0.003f
         const val TRAIL_DELAY = 8
         const val TRAIL_TICKS = 8

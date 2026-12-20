@@ -1,6 +1,6 @@
 package com.mineinabyss.features.mobhealth
 
-import com.mineinabyss.components.mobs.ShowHealthBar
+import com.mineinabyss.components.mobs.MobHealthBar
 import com.mineinabyss.features.abyss
 import com.mineinabyss.geary.papermc.tracking.entities.toGearyOrNull
 import com.mineinabyss.idofront.time.inWholeTicks
@@ -23,10 +23,10 @@ class MobHealthBars(private val config: MobHealthConfig) : Listener {
     fun EntityDamageEvent.onDamage() {
         val mob = entity as? LivingEntity ?: return
         val player = damageSource.causingEntity as? Player ?: return
-        val style = mob.toGearyOrNull()?.get<ShowHealthBar>()?.style ?: return
+        val settings = mob.toGearyOrNull()?.get<MobHealthBar>() ?: return
 
         val maxHealth = mob.getAttribute(Attribute.MAX_HEALTH)?.value ?: mob.health
-        bars.getOrPut(mob.uniqueId) { track(mob, styles[style] ?: defaultStyle) }.hit(player, (mob.health - finalDamage) / maxHealth)
+        bars.getOrPut(mob.uniqueId) { track(mob, styles[settings.style] ?: defaultStyle, settings.scale) }.hit(player, (mob.health - finalDamage) / maxHealth)
     }
 
     fun clear() {
@@ -34,8 +34,8 @@ class MobHealthBars(private val config: MobHealthConfig) : Listener {
         bars.clear()
     }
 
-    private fun track(mob: LivingEntity, glyphs: BarGlyphs): HealthBar {
-        val bar = HealthBar(abyss, glyphs, config.visibleDuration.inWholeTicks.toInt(), mob, config.anchorBone)
+    private fun track(mob: LivingEntity, glyphs: BarGlyphs, scale: Float): HealthBar {
+        val bar = HealthBar(abyss, glyphs, config.visibleDuration.inWholeTicks.toInt(), mob, config.anchorBone, scale)
         val untrack = {
             bar.remove()
             bars.remove(mob.uniqueId, bar)
