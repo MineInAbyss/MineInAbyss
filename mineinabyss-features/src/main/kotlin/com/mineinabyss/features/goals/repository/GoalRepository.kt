@@ -5,12 +5,11 @@ import com.mineinabyss.features.goals.FactKind
 import com.mineinabyss.features.goals.Goal
 import com.mineinabyss.features.goals.dataStore.GoalProgress
 import com.mineinabyss.features.goals.dataStore.GoalProgressStore
+import com.mineinabyss.geary.papermc.spawning.locations.RegionService
 import com.mineinabyss.idofront.datastore.launchWrite
 import com.mineinabyss.idofront.datastore.read
-import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.success
-import org.bukkit.Bukkit
-import org.bukkit.NamespacedKey
+import com.mineinabyss.idofront.plugin.Services
 import org.bukkit.entity.Player
 import kotlin.time.Clock
 
@@ -53,7 +52,18 @@ class GoalRepository(
         val progress = (current ?: GoalProgress())
             .copy(completed = true, completionTime = Clock.System.now())
         persist(player, goal.id, progress)
+        complete(player, goal)
+    }
+
+    private fun complete(player: Player, goal: Goal) {
         onComplete(player, goal)
+        recordFact(player, FactKind.COMPLETE, goal.id)
+    }
+
+    fun seedCompleted(player: Player) {
+        allProgress(player).filterValues { it.completed }.keys.forEach {
+            recordFact(player, FactKind.COMPLETE, it)
+        }
     }
 
 
@@ -79,8 +89,26 @@ class GoalRepository(
         goals.forEach { goal -> applyFact(player, goal, kind, value, amount) }
     }
 
+    fun recordFactAny(player: Player, kind: FactKind, values: Collection<String>, amount: Int = 1) {
+        if (values.isEmpty()) return
+        goals.forEach { goal -> applyFactAny(player, goal, kind, values, amount) }
+    }
+
+    private fun applyFactAny(player: Player, goal: Goal, kind: FactKind, values: Collection<String>, amount: Int) {
+        if (values.none { goal.tracksAny(kind, it) }) return
+        updateProgress(player, goal) { progress ->
+            val updated = progress.conditions.toMutableMap()
+            goal.conditions.forEachIndexed { i, condition ->
+                val matched = values.firstOrNull { condition.tracks(kind, it) } ?: return@forEachIndexed
+                updated[i] = condition.advance(updated[i] ?: ConditionProgress(), matched, amount)
+            }
+            progress.copy(conditions = updated)
+        }
+    }
+
     // Seeds regions the player is already standing in, since enter events only fire on transitions
-    fun seedRegions(player: Player, regions: Collection<String>) {
+    fun seedCurrentRegions(player: Player) {
+        val regions = Services.getOrNull<RegionService>()?.regionsAt(player.location) ?: return
         regions.forEach { recordFact(player, FactKind.REGION_ENTER, it) }
     }
 
@@ -107,7 +135,7 @@ class GoalRepository(
         }
         persist(player, goal.id, updated)
         if (nowCompleted)  {
-            onComplete(player, goal)
+            complete(player, goal)
         }
     }
 

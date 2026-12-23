@@ -3,6 +3,7 @@ package com.mineinabyss.features.achievements
 import com.charleskorn.kaml.PolymorphismStyle
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
+import com.mineinabyss.dependencies.addCloseable
 import com.mineinabyss.dependencies.get
 import com.mineinabyss.dependencies.module
 import com.mineinabyss.dependencies.new
@@ -11,8 +12,12 @@ import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.achievements.data.AchievementStore
 import com.mineinabyss.features.achievements.data.AdvancementStore
 import com.mineinabyss.features.achievements.data.AdvancementSyncListener
+import com.mineinabyss.features.achievements.menu.AchievementMenuListener
+import com.mineinabyss.features.achievements.menu.MenusHolder
+import com.mineinabyss.features.achievements.menu.rig.openBlockedReason
 import com.mineinabyss.features.goals.ConditionProgress
 import com.mineinabyss.features.goals.goalListener.ClimbFactListener
+import com.mineinabyss.features.goals.goalListener.GoalListener
 import com.mineinabyss.features.goals.repository.GoalCache
 import com.mineinabyss.features.goals.repository.GoalRepository
 import com.mineinabyss.idofront.Idofront
@@ -42,12 +47,31 @@ val AchievementsFeature = module("achievements") {
     }
     Idofront.setupDataStore(AchievementStore)
     Idofront.setupDataStore(AdvancementStore)
-    listeners(new(::AdvancementSyncListener), new(::AchievementListener))
+    single { MenusHolder(get(), get(), get()) }
+    val manager = get<AchievementManager>()
+    listeners(
+        new(::AdvancementSyncListener),
+        GoalListener(manager.repository, get<AchievementsConfig>().itemCategories, manager::autoStart),
+        new(::AchievementMenuListener),
+    )
+    addCloseable { get<MenusHolder>().closeAll() }
     if (Bukkit.getPluginManager().isPluginEnabled("StaminaClimb")) {
         listeners(new(::ClimbFactListener))
     }
 }.mainCommand {
     "achievement" {
+        for ((name, unlockOnClick) in listOf("menu" to false, "unlockmenu" to true)) name {
+            description = if (unlockOnClick) "Opens the achievement menu, click to unlock achievements and right click to revoke them"
+            else "Opens the achievement menu"
+            val pageArg = Args.string().suggests { suggestFiltering(get<MenusHolder>().names.toList()) }
+            executes.asPlayer().args("page" to pageArg) { page ->
+                val menus = get<MenusHolder>()
+                menus.tryRemovePlayer(player)
+                if (page !in menus.names) fail("Unknown achievement page $page")
+                openBlockedReason(player)?.let { fail(it) }
+                menus.addMenu(player, page, unlockOnClick)
+            }
+        }
         val achievementIdArg = { Args.greedyString().suggests { suggestFiltering(get<AchievementsConfig>().achievements.map { it.id }) } }
 
         "unlock" {
@@ -87,6 +111,22 @@ val AchievementsFeature = module("achievements") {
                         else -> "in progress"
                     }
                     sender.info(" - ${achievement.id}: $state")
+                }
+            }
+        }
+    }
+    for (name in listOf("advancement", "achievement")) name {
+        "layer" {
+            "reveal" {
+                description = "Unlocks the first achievement of a layer on the map, and what it requires"
+                executes.asPlayer().args("number" to Args.integer(min = 1)) { number ->
+                    val menus = get<MenusHolder>()
+                    if (menus.layerCount == 0) fail("No page has cuts")
+                    if (number > menus.layerCount) fail("There are only ${menus.layerCount} layers")
+                    val ids = menus.unlocksForLayer(number) ?: fail("Nothing in layer $number can open it")
+                    val repository = get<AchievementManager>().repository
+                    ids.mapNotNull(get<AchievementsConfig>()::byId).forEach { repository.forceComplete(player, it.toGoal()) }
+                    sender.success("Revealed layer $number by unlocking ${ids.last()} and the ${ids.size - 1} it needs")
                 }
             }
         }
