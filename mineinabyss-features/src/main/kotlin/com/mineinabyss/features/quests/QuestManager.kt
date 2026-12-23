@@ -2,10 +2,8 @@ package com.mineinabyss.features.quests
 
 import com.mineinabyss.features.goals.repository.GoalRepository
 import com.mineinabyss.features.helpers.luckPerms
-import com.mineinabyss.geary.papermc.spawning.locations.RegionService
 import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.success
-import com.mineinabyss.idofront.plugin.Services
 import net.luckperms.api.node.Node
 import org.bukkit.entity.Player
 
@@ -35,10 +33,7 @@ class QuestManager(
             progress != null -> player.error("You already have this quest active")
             else -> {
                 repository.startGoal(player, quest.toGoal())
-                // seed regions the player is already inside, enter events only fire on transitions
-                Services.getOrNull<RegionService>()?.let {
-                    repository.seedRegions(player, it.regionsAt(player.location))
-                }
+                repository.seedCurrentRegions(player)
             }
         }
     }

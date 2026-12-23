@@ -2,6 +2,7 @@ package com.mineinabyss.features.quests
 
 import com.mineinabyss.features.goals.Goal
 import com.mineinabyss.features.goals.GoalCondition
+import com.mineinabyss.features.goals.ItemCategory
 import com.mineinabyss.idofront.serialization.SerializableItemStack
 import kotlinx.serialization.Serializable
 
@@ -20,6 +21,7 @@ data class Quest(
 @Serializable
 data class QuestConfig(
     val quests: List<Quest> = emptyList(),
+    val itemCategories: List<ItemCategory> = emptyList(),
 ) {
     fun byId(id: String): Quest? = quests.find { it.id == id }
 }

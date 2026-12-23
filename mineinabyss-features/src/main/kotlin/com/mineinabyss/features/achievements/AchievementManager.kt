@@ -2,10 +2,8 @@ package com.mineinabyss.features.achievements
 
 import com.mineinabyss.features.goals.Goal
 import com.mineinabyss.features.goals.repository.GoalRepository
-import com.mineinabyss.geary.papermc.spawning.locations.RegionService
 import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.success
-import com.mineinabyss.idofront.plugin.Services
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
@@ -24,7 +22,8 @@ class AchievementManager(
             }
         }
         if (startedAny)  {
-            seedCurrentRegions(player)
+            repository.seedCurrentRegions(player)
+            repository.seedCompleted(player)
         }
     }
 
@@ -37,7 +36,10 @@ class AchievementManager(
             .forEach { gated ->
                 if (repository.startGoal(player, gated.toGoal())) startedAny = true
             }
-        if (startedAny) seedCurrentRegions(player)
+        if (startedAny) {
+            repository.seedCurrentRegions(player)
+            repository.seedCompleted(player)
+        }
         // miav is an arbitrary name I picked for the achievement namespace (short for mineInAchievement), less annoying to write than "mineinabyss:" everytime
         val key = NamespacedKey("miav", goal.id)
         val achievement = Bukkit.getAdvancement(key) ?: run { player.error("Couldn't get achievement with key: $key"); return@onComplete }
@@ -56,8 +58,14 @@ class AchievementManager(
         player.getAdvancementProgress(achievement).revokeCriteria(criterion)
     }
 
-    private fun seedCurrentRegions(player: Player) {
-        val regions = Services.getOrNull<RegionService>()?.regionsAt(player.location) ?: return
-        repository.seedRegions(player, regions)
+
+    fun revoke(player: Player, achievement: Achievement) {
+        val completed = repository.allProgress(player).filterValues { it.completed }.keys - achievement.id
+        val goal = achievement.toGoal()
+        if (achievement.isUnlockedBy(completed)) repository.resetGoal(player, goal) else repository.removeGoal(player, goal)
+        config.achievements
+            .filter { achievement.id in it.requires && it.id !in completed }
+            .forEach { repository.removeGoal(player, it.toGoal()) }
+        onReset(player, goal)
     }
 }

@@ -37,7 +37,7 @@ val GoalFeature = module("goals") {
     single { GoalCache() }
     single { GoalRepository(get<GoalsConfig>().goals, get(), GoalStore) }
     Idofront.setupDataStore(GoalStore)
-    listeners(new(::GoalListener))
+    listeners(GoalListener(get(), get<GoalsConfig>().itemCategories))
 
     if (Bukkit.getPluginManager().isPluginEnabled("StaminaClimb")) {
         listeners(new(::ClimbFactListener))
@@ -51,9 +51,7 @@ val GoalFeature = module("goals") {
                 val goal = get<GoalsConfig>().byId(id) ?: fail("Unknown goal $id")
                 val repository = get<GoalRepository>()
                 if (repository.startGoal(player, goal)) {
-                    Services.getOrNull<RegionService>()?.let {
-                        repository.seedRegions(player, it.regionsAt(player.location))
-                    }
+                    repository.seedCurrentRegions(player)
                     sender.success("Started goal ${goal.name}")
                 } else sender.error("Goal ${goal.name} already started")
             }

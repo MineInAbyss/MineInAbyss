@@ -10,6 +10,7 @@ import com.mineinabyss.dependencies.single
 import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.goals.ConditionProgress
 import com.mineinabyss.features.goals.goalListener.ClimbFactListener
+import com.mineinabyss.features.goals.goalListener.GoalListener
 import com.mineinabyss.features.goals.repository.GoalCache
 import com.mineinabyss.features.goals.repository.GoalRepository
 import com.mineinabyss.features.helpers.loaded
@@ -43,7 +44,7 @@ val QuestFeature = module("quests") {
         }
     }
     Idofront.setupDataStore(QuestStore)
-    listeners(new(::QuestListener))
+    listeners(GoalListener(get<QuestManager>().repository, get<QuestConfig>().itemCategories))
     if (Bukkit.getPluginManager().isPluginEnabled("StaminaClimb")) {
         listeners(new(::ClimbFactListener))
     }
