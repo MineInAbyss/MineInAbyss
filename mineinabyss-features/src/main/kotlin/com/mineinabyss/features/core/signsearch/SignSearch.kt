@@ -10,6 +10,7 @@ import com.mineinabyss.idofront.features.get
 import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
+import com.mineinabyss.idofront.plugin.Plugins
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,23 +49,30 @@ import kotlin.time.TimeSource
 context(di: DICommandContext)
 fun IdoCommand.signSearchCommands() {
     "signs" {
-        description = "Search sign text in the world you are in, loaded and saved chunks alike"
-        requires { sender.isOp }
-
         "search" {
+            description = "Search sign text in the world you are in, loaded and saved chunks alike"
             executes.asPlayer().args("terms" to Args.greedyString()) { terms ->
                 get<SignSearch>().start(player, SignQuery(terms))
             }
+            requires { sender.isOp }
         }
         "page" {
             executes.asPlayer().args("page" to Args.integer(min = 1).default { 1 }) { page ->
                 get<SignSearch>().showPage(player, page)
             }
+            requires { sender.isOp }
         }
         "cancel" {
             executes {
                 if (get<SignSearch>().cancel()) sender.success("Cancelled the running sign search")
                 else sender.error("No sign search is running")
+            }
+            requires { sender.isOp }
+        }
+        if (Plugins.isEnabled("CoreProtect")) "inspect" {
+            description = "Toggle clicking signs to see who wrote on them"
+            executes.asPlayer {
+                get<SignInspector>().toggle(player)
             }
         }
     }

@@ -72,6 +72,7 @@ dependencies {
     compileOnly("org.aselstudios:LuxDialoguesAPI:4.1.4-MIA")
     compileOnly(miaLibs.minecraft.plugin.mythic.dist)
     compileOnly("com.mineinabyss:stamina-climb:0.25.1-dev.2")
+    compileOnly("net.coreprotect:coreprotect:25.0") { isTransitive = false }
     compileOnly(miaLibs.emojy)
 
 }
@@ -89,6 +90,7 @@ val compileKotlin: KotlinCompile by tasks
 
 repositories {
     mavenLocal()
+    maven("https://maven.playpro.com") { content { includeGroup("net.coreprotect") } }
 }
 
 val schemas by sourceSets.creating {
@@ -228,6 +230,11 @@ paper {
             joinClasspath = true
         }
         register("Emojy") {
+            required = false
+            load = BEFORE
+            joinClasspath = true
+        }
+        register("CoreProtect") {
             required = false
             load = BEFORE
             joinClasspath = true

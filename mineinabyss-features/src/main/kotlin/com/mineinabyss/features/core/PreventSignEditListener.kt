@@ -14,7 +14,7 @@ import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerInteractEvent
 
 class PreventSignEditListener : Listener {
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     fun PlayerInteractEvent.onPlayerEditSign() {
         val block = clickedBlock?.takeIf { Tag.ALL_SIGNS.isTagged(it.type) } ?: return
         val signOwner = (block.getState(false) as? Sign)?.withGeary { it.persistentDataContainer.decode<SignOwner>() } ?: return

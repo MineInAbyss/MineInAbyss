@@ -6,6 +6,7 @@ import com.mineinabyss.dependencies.get
 import com.mineinabyss.dependencies.module
 import com.mineinabyss.dependencies.new
 import com.mineinabyss.dependencies.single
+import com.mineinabyss.features.core.signsearch.SignInspector
 import com.mineinabyss.features.core.signsearch.SignSearch
 import com.mineinabyss.features.core.signsearch.signSearchCommands
 import com.mineinabyss.features.AbyssFeatureConfig
@@ -36,6 +37,12 @@ val CoreFeature = module("core") {
             delay(2.ticks)
             ShopkeepersAPI.updateItems()
         })
+    }
+
+    if (Plugins.isEnabled("CoreProtect")) {
+        val signInspector = SignInspector()
+        single { signInspector }
+        listeners(signInspector)
     }
 
     config.serverLinks.forEach {
