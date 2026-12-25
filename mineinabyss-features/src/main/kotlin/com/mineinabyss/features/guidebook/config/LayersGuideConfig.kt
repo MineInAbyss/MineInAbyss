@@ -33,7 +33,7 @@ class LayersGuideConfig(
     val mark: String = "◇ Mark on locator bar",
     val unmark: String = "◆ Remove from locator bar",
     val markedPrefix: String = "◆ ",
-    val noPosition: String = "That place has no known position in this world.",
+    val tooFar: String = "That place is too far from here to mark, get closer first.",
     val stationDescription: String = "Okibo line station.",
 ) {
     init {

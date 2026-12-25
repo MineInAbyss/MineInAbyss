@@ -6,14 +6,13 @@ import com.mineinabyss.components.playerDataOrNull
 import com.mineinabyss.dependencies.DI
 import com.mineinabyss.dependencies.scope
 import com.mineinabyss.features.abyss
-import com.mineinabyss.features.guidebook.overlay.PageContext
+import com.mineinabyss.features.guidebook.overlay.OverlayBook.Screen
 import com.mineinabyss.features.guilds.GuildFeature
 import com.mineinabyss.features.guilds.menus.GuildMainMenu
 import com.mineinabyss.features.helpers.cosmeticUser
 import com.mineinabyss.features.helpers.layer
 import com.mineinabyss.features.keepinventory.KeepInvFeature
 import com.mineinabyss.features.pvp.PvpFeature
-import com.mineinabyss.geary.autoscan.ExcludeAutoScan
 import com.mineinabyss.guiy.canvas.guiy
 import com.mineinabyss.idofront.commands.brigadier.IdoCommand.Companion.hasPermissionRecursive
 import com.mineinabyss.idofront.messaging.error
@@ -27,55 +26,30 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.sound.Sound
-import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 
 /** Serial names are verbs like run_command rather than command because Geary's autoscan registers every serializable class globally */
 @Serializable
 sealed interface GuideAction {
-    fun run(ctx: PageContext)
+    fun run(ctx: Screen)
 
-    /** The play_sound achievement reward uses the same serial name */
-    @ExcludeAutoScan
     @Serializable @SerialName("play_sound")
     class PlaySound(val sound: @Serializable(KeySerializer::class) Key, val volume: Float = 1f, val pitch: Float = 1f) : GuideAction {
-        override fun run(ctx: PageContext) = ctx.player.playSound(Sound.sound(sound, Sound.Source.MASTER, volume, pitch))
+        override fun run(ctx: Screen) = ctx.player.playSound(Sound.sound(sound, Sound.Source.MASTER, volume, pitch))
     }
 
     /** @property closeBook Needed by commands that open an inventory */
     @Serializable @SerialName("run_command")
     class Command(val command: String, val closeBook: Boolean = true) : GuideAction {
-        override fun run(ctx: PageContext) {
+        override fun run(ctx: Screen) {
             val line = ctx.withName(command)
             if (closeBook) ctx.runOutside { ctx.player.performCommand(line) } else ctx.player.performCommand(line)
         }
     }
 
-    @Serializable @SerialName("console_command")
-    class Console(val command: String) : GuideAction {
-        override fun run(ctx: PageContext) {
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), ctx.withName(command))
-        }
-    }
-
     @Serializable @SerialName("send_message")
     class Message(val message: String) : GuideAction {
-        override fun run(ctx: PageContext) = ctx.player.sendMessage(ctx.withName(message).miniMsg())
-    }
-
-    @Serializable @SerialName("open_page")
-    class Open(val page: String) : GuideAction {
-        override fun run(ctx: PageContext) = ctx.openById(page)
-    }
-
-    @Serializable @SerialName("go_back")
-    object Back : GuideAction {
-        override fun run(ctx: PageContext) = ctx.back()
-    }
-
-    @Serializable @SerialName("close_book")
-    object Close : GuideAction {
-        override fun run(ctx: PageContext) = ctx.close()
+        override fun run(ctx: Screen) = ctx.player.sendMessage(ctx.withName(message).miniMsg())
     }
 
     @Serializable @SerialName("open_menu")
@@ -86,9 +60,9 @@ sealed interface GuideAction {
             @SerialName("guild") GUILD,
         }
 
-        override fun run(ctx: PageContext) {
+        override fun run(ctx: Screen) {
             val player = ctx.player
-            val messages = ctx.guide.profile.messages
+            val messages = ctx.profile.messages
             when (menu) {
                 Type.COSMETICS -> {
                     if (!abyss.isHMCCosmeticsEnabled) return player.error(messages.cosmeticsUnavailable)
@@ -119,9 +93,9 @@ sealed interface GuideAction {
             }
         }
 
-        override fun run(ctx: PageContext) {
+        override fun run(ctx: Screen) {
             val player = ctx.player
-            val messages = ctx.guide.profile.messages
+            val messages = ctx.profile.messages
             when (setting) {
                 Setting.PVP -> {
                     if (!isLoaded(PvpFeature) || !player.hasPermissionRecursive("mineinabyss.pvp"))
@@ -154,9 +128,6 @@ private fun isLoaded(feature: DI.Module) = abyss.scope.getOrNull(feature) != nul
 
 private fun isClimbLoaded() = Plugins.isEnabled("StaminaClimb")
 
-internal fun PageContext.withName(text: String) = text.replace("{player}", player.name)
-
-/** @property hint Shown while aimed at instead of the label, for labels that are only an emote */
 @Serializable
 class GuideButton(
     val label: String,

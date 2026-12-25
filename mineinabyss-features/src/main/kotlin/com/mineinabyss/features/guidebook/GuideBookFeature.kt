@@ -37,8 +37,7 @@ val GuideBookFeature = module("guidebook") {
     generatedConfig("guidebook/layers.yml", yaml, LayersGuideConfig())
     generatedConfig("guidebook/bestiary.yml", yaml, BestiaryConfig())
     generatedConfig("guidebook/gameplay.yml", yaml, GameplayConfig())
-    val locations by generatedConfig("guidebook/locations.yml", yaml, LayerLocationsConfig())
-    single { LayerLocationRegistry(locations) }
+    generatedConfig("guidebook/locations.yml", yaml, LayerLocationsConfig())
     single { new(::GuideContent) }
     single { new(::GuideImages) }
     if (new(::GuidePack).publish()) abyss.logger.i("The guidebook pack changed, players get it the next time Packy sends their pack")

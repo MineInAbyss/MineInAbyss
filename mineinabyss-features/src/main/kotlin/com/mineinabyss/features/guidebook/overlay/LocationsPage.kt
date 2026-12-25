@@ -5,7 +5,6 @@ import com.mineinabyss.features.guidebook.config.GuideLayer
 import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.guidebook.config.LayerLocation
 import com.mineinabyss.features.guidebook.config.Tab
-import com.mineinabyss.features.guidebook.config.withName
 import com.mineinabyss.features.helpers.layer
 import com.mineinabyss.features.helpers.loaded
 import com.mineinabyss.features.helpers.revealedLayers
@@ -49,35 +48,35 @@ class LocationsPage(style: GuideStyle, images: GuideImages, content: GuideConten
         val stations = loaded<OkiboTravelConfig>(OkiboTravelFeature)?.okiboStations.orEmpty()
             .filter { listedLayer(it.location) == layer }
             .map { station ->
-                Place(LayerLocation("okibo_${station.id}", station.displayName, layer, description = content.layers.stationDescription), station.location)
+                Place(LayerLocation("okibo_${station.id}", station.displayName, layer, station.location.toVector(), description = content.layers.stationDescription), station.location)
             }
         val configured = content.locations.locations.filter { it.layer == layer }.map { Place(it, content.locations.center(it)) }
         return stations + configured
     }
 
-    private fun layerList(ctx: PageContext, discovered: Set<String>, expanded: String, onSelect: (String) -> Unit): List<PlaneElement> =
+    private fun layerList(ctx: OverlayBook.Screen, discovered: Set<String>, expanded: String, onSelect: (String) -> Unit): List<PlaneElement> =
         column(l.leftX, l.top, l.leftW, heading("$title${content.layers.title}"), center = true) +
             layerColumn(ctx, l.leftW, expanded, known = discovered, dimUnselected = false, onSelect = onSelect)
 
-    private fun placeList(ctx: PageContext, expanded: String, places: List<LayerLocation>): List<PlaneElement> {
+    private fun placeList(ctx: OverlayBook.Screen, expanded: String, places: List<LayerLocation>): List<PlaneElement> {
         val layers = content.layers
         val entries = places.map { place ->
-            val marked = if (ctx.hasWaypoint(place)) "<${c.marked}>${layers.markedPrefix}" else ""
+            val marked = if (ctx.isMarked(place)) "<${c.marked}>${layers.markedPrefix}" else ""
             link("$marked${place.name}") { ctx.navigate { selectedLocation = place.id } }
         }.ifEmpty { listOf(body(layers.emptyLayer)) }
         return column(l.rightX, l.top, l.rightW, heading(content.layer(expanded).colored), center = true) +
             column(l.rightX, l.top + l.placesTop, l.rightW, entries)
     }
 
-    private fun placeDetail(ctx: PageContext, place: Place): List<PlaneElement> {
+    private fun placeDetail(ctx: OverlayBook.Screen, place: Place): List<PlaneElement> {
         val layers = content.layers
         val entry = place.entry
         val slotHeight = entry.image?.let(images::height) ?: layout.textHeight(Emotes.get(GuideAssets.IMAGE_LAYER).height, s.image)
-        val waypoint = link(if (ctx.hasWaypoint(entry)) layers.unmark else layers.mark) {
-            if (!ctx.toggleWaypoint(entry, place.center)) ctx.player.error(layers.noPosition)
+        val mark = link(if (ctx.isMarked(entry)) layers.unmark else layers.mark) {
+            if (!ctx.toggleMark(entry, place.center)) ctx.player.error(layers.tooFar)
             ctx.refresh()
         }
-        val details = listOf(heading("$title${entry.name}"), body(entry.description.ifEmpty { layers.noDescription }), waypoint)
+        val details = listOf(heading("$title${entry.name}"), body(entry.description.ifEmpty { layers.noDescription }), mark)
         return scrolled(ctx, l.top) { top ->
             val slotImage = if (entry.image == null) image(l.rightX, top, l.rightW, Emotes.get(GuideAssets.IMAGE_LAYER)) else null
             listOfNotNull(slotImage) + column(l.rightX, top + slotHeight + l.imageGap, l.rightW, details)
@@ -87,7 +86,7 @@ class LocationsPage(style: GuideStyle, images: GuideImages, content: GuideConten
     private fun locationEffect(state: BookState): Key =
         state.selectedLocation?.let(content.locations::get)?.image?.let(GuideAssets::effect) ?: GuideMap.EFFECT
 
-    private fun layerMap(ctx: PageContext, discovered: Set<String>, expanded: String, onSelect: (String) -> Unit): List<PlaneElement> {
+    private fun layerMap(ctx: OverlayBook.Screen, discovered: Set<String>, expanded: String, onSelect: (String) -> Unit): List<PlaneElement> {
         val known = content.layers.layers.withIndex()
             .filter { (_, layer) -> layer.id in discovered }
             .associate { (band, layer) -> band to layer }

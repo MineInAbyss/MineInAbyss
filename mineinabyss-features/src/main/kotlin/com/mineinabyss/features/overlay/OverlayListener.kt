@@ -11,9 +11,7 @@ import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.event.player.PlayerChangedWorldEvent
-import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.player.PlayerInteractEvent
-import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.player.PlayerRespawnEvent
 import org.bukkit.event.player.PlayerSwapHandItemsEvent
@@ -84,18 +82,10 @@ object OverlayListener : Listener {
     }
 
     @EventHandler
-    fun PlayerDropItemEvent.onDrop() {
-        if (Overlays.session(player) != null) isCancelled = true
-    }
-
-    @EventHandler
     fun PlayerDeathEvent.onDeath() = Overlays.close(player)
 
     @EventHandler
     fun PlayerRespawnEvent.onRespawn() = Overlays.close(player)
-
-    @EventHandler
-    fun PlayerJoinEvent.onJoin() = Overlays.clearIfStale(player)
 
     @EventHandler
     fun PlayerQuitEvent.onQuit() {

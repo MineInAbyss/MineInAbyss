@@ -1,0 +1,102 @@
+package com.mineinabyss.features.overlay
+
+import org.bukkit.Location
+import org.bukkit.entity.Display
+import org.bukkit.entity.Player
+import org.bukkit.util.Transformation
+import org.joml.Vector2f
+import org.joml.Vector3f
+
+internal const val TRANSFORM_TICKS = 2
+
+/** The interpolation delay is always resent, which makes the client replay its last transformation change */
+internal fun Display.moveTo(target: Transformation) {
+    if (transformation == target) return
+    interpolationDuration = TRANSFORM_TICKS
+    interpolationDelay = 0
+    transformation = target
+}
+
+/**
+ * In page units
+ * @property x Centre, as is y
+ * @property depth Elements in front of each other need different depths, their on-screen size stays the same
+ */
+data class Placement(val x: Double, val y: Double, val width: Double, val height: Double, val depth: Double = PlaneLayout.PLANE_DISTANCE)
+
+/**
+ * A screen can hold on to it and return it from every build.
+ * It has one display, so the mirror needs its own
+ * @param key Has to differ between subclasses
+ */
+abstract class RetainedElement<D : Display>(
+    final override val key: String,
+    private val placement: Placement,
+) : PlaneElement {
+    override val width get() = placement.width
+    override val height get() = placement.height
+    override val x get() = placement.x - width / 2
+    override val y get() = placement.y - height / 2
+
+    private var growth = 1f
+    private var display: D? = null
+    private var view: PlaneView? = null
+
+    protected abstract fun create(at: Location, player: Player, configure: D.() -> Unit): D
+
+    /** Shows this element in the display of the one it replaces */
+    protected abstract fun redraw(display: D)
+
+    /**
+     * The display is at the centre of the page and faces the eye. All in blocks
+     * @param eye Distance from the display to the eye
+     */
+    protected abstract fun transformation(at: Vector3f, size: Vector2f, eye: Float): Transformation
+
+    private fun transformation(view: PlaneView): Transformation {
+        val zoom = view.fit * placement.depth / PlaneLayout.PLANE_DISTANCE
+        val pageW = view.layout.pageWidthBlocks * zoom
+        val pageH = view.layout.pageHeightBlocks * zoom
+        return transformation(
+            Vector3f(
+                ((placement.x - 0.5) * pageW).toFloat(),
+                ((0.5 - placement.y) * pageH).toFloat(),
+                ((PlaneLayout.PLANE_DISTANCE - placement.depth) * view.fit).toFloat(),
+            ),
+            Vector2f((width * pageW * growth).toFloat(), (height * pageH * growth).toFloat()),
+            (PlaneLayout.PLANE_DISTANCE * view.fit).toFloat(),
+        )
+    }
+
+    private fun transform() {
+        display?.moveTo(transformation(view ?: return))
+    }
+
+    override fun spawn(player: Player, view: PlaneView) {
+        this.view = view
+        display = create(view.at(0.5, 0.5).apply { direction = view.eye.direction.multiply(-1) }, player) {
+            billboard = Display.Billboard.FIXED
+            transformation = transformation(view)
+        }
+    }
+
+    override fun adopt(old: PlaneElement, view: PlaneView): Boolean {
+        @Suppress("UNCHECKED_CAST")
+        val previous = old as? RetainedElement<D> ?: return false
+        display = previous.display?.takeIf { it.isValid }?.also(::redraw) ?: return false
+        previous.display = null
+        this.view = view
+        transform()
+        return true
+    }
+
+    override fun hover(on: Boolean) {
+        growth = if (on) HOVER_GROWTH else 1f
+        transform()
+    }
+
+    override fun remove() {
+        display?.remove()
+        display = null
+    }
+}

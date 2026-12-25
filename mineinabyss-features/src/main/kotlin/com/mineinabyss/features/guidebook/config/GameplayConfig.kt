@@ -3,14 +3,7 @@ package com.mineinabyss.features.guidebook.config
 import com.mineinabyss.idofront.serialization.StringsSerializer
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.EncodeDefault.Mode
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-
-@Serializable
-enum class Placeholder {
-    @SerialName("mob") MOB,
-    @SerialName("layer") LAYER,
-}
 
 @Serializable
 class Article(
@@ -19,7 +12,6 @@ class Article(
     val body: @Serializable(StringsSerializer::class) List<String> = emptyList(),
     @EncodeDefault(Mode.NEVER) val summary: Map<String, String> = emptyMap(),
     @EncodeDefault(Mode.NEVER) val image: String? = null,
-    @EncodeDefault(Mode.NEVER) val placeholder: Placeholder? = null,
     @EncodeDefault(Mode.NEVER) val buttons: List<GuideButton> = emptyList(),
 )
 
