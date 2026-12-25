@@ -6,7 +6,6 @@ import com.mineinabyss.emojy.config.Emote
 import com.mineinabyss.features.okibotravel.OkiboRepository
 import com.mineinabyss.features.okibotravel.OkiboTravelConfig
 import com.mineinabyss.features.okibotravel.TravelResult
-import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.Emotes
 import com.mineinabyss.features.overlay.MinecraftFont
 import com.mineinabyss.features.overlay.OverlayElement
@@ -15,6 +14,9 @@ import com.mineinabyss.features.overlay.OverlaySession
 import com.mineinabyss.features.overlay.Overlays
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.PlaneLayout
+import com.mineinabyss.features.overlay.TextBlock
+import com.mineinabyss.features.overlay.TextColumn
+import com.mineinabyss.features.overlay.emoteElement
 import com.mineinabyss.features.overlay.snapToPacketAngle
 import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.success
@@ -64,6 +66,7 @@ private const val CANCEL_TEXT = "#f0a08f"
 
 class OkiboMapMenu(private val config: OkiboTravelConfig, private val repository: OkiboRepository) {
     private val layout = PlaneLayout.DEFAULT
+    private val columns = TextColumn(layout)
 
     fun open(player: Player, origin: OkiboLineStation, board: ItemDisplay, scale: Vector3f, translation: Vector3f) =
         Overlays.open(player, Screen(origin), eyeFacing(board, scale.x().toDouble(), translation))
@@ -122,12 +125,12 @@ class OkiboMapMenu(private val config: OkiboTravelConfig, private val repository
 
         private fun confirmPanel(session: OverlaySession, destination: OkiboLineStation, cost: Int?): List<PlaneElement> {
             val blocks = listOfNotNull(
-                "<$PANEL_MUTED>Travel to" to SMALL_SCALE,
-                "<$PANEL_PLACE>${destination.displayName}" to BODY_SCALE,
-                costText(cost)?.let { "<$PANEL_MUTED>${it.replaceFirstChar(Char::uppercase)}" to SMALL_SCALE },
+                TextBlock(listOf("<$PANEL_MUTED>Travel to"), SMALL_SCALE),
+                TextBlock(listOf("<$PANEL_PLACE>${destination.displayName}"), BODY_SCALE),
+                costText(cost)?.let { TextBlock(listOf("<$PANEL_MUTED>${it.replaceFirstChar(Char::uppercase)}"), SMALL_SCALE) },
             )
-            val textW = STAGE_W - 2 * PANEL_PAD
-            val textH = columnHeight(blocks, textW)
+            fun text(top: Double) = columns.build(STAGE_X + PANEL_PAD, top, STAGE_W - 2 * PANEL_PAD, blocks, BLOCK_GAP, center = true)
+            val textH = text(0.0).last().bottom
             val panelTop = PANEL_BOTTOM - textH - buttonHeight - 3 * PANEL_PAD
             val buttonsTop = panelTop + textH + 2 * PANEL_PAD
             val rideW = buttonWidth("Ride")
@@ -136,7 +139,7 @@ class OkiboMapMenu(private val config: OkiboTravelConfig, private val repository
                 backdrop(STAGE_X, panelTop, STAGE_W, PANEL_BOTTOM - panelTop),
                 button(left, buttonsTop, "Ride", RIDE_TEXT, RIDE_BACKGROUND) { confirm(session, destination) },
                 button(left + rideW + BUTTON_GAP, buttonsTop, "Cancel", CANCEL_TEXT, CANCEL_BACKGROUND) { this.destination = null; session.refresh() },
-            ) + column(STAGE_X + PANEL_PAD, panelTop + PANEL_PAD, textW, blocks)
+            ) + text(panelTop + PANEL_PAD)
         }
 
         private fun confirm(session: OverlaySession, destination: OkiboLineStation) {
@@ -159,37 +162,10 @@ class OkiboMapMenu(private val config: OkiboTravelConfig, private val repository
         else -> "$cost orth coins"
     }
 
-    private fun icon(at: MapPosition, emote: Emote, scale: Float, label: String, onClick: () -> Unit): OverlayElement {
-        val w = layout.textWidth(Emotes.width(emote), scale)
-        val h = layout.textHeight(emote.height, scale)
-        val x = MAP_X + at.x * MAP_W - w / 2
-        val y = MAP_Y + at.y * MAP_H - h / 2
-        val art = Emotes.bounds(emote)
-        val hit = Box(x + layout.textWidth(art.left, scale), y + layout.textHeight(art.top, scale),
-            layout.textWidth(art.right - art.left, scale), layout.textHeight(art.bottom - art.top, scale))
-        return OverlayElement(x, y, w, h, Emotes.component(emote), scale,
-            label = label, glyphHeight = emote.height, ascent = emote.ascent, hit = hit, onClick = onClick)
-    }
-
-    private fun wrap(blocks: List<Pair<String, Float>>, w: Double) = blocks.map { (text, scale) ->
-        val width = layout.widthInPixels(w, scale).toInt()
-        Triple(MinecraftFont.wrap(text, width), scale, width)
-    }
-
-    private fun blockHeight(lines: List<String>, scale: Float) = layout.textHeight(MinecraftFont.LINE_HEIGHT * lines.size, scale)
-    private fun blockGap(scale: Float) = layout.textHeight(MinecraftFont.LINE_HEIGHT, scale) * BLOCK_GAP
-
-    private fun columnHeight(blocks: List<Pair<String, Float>>, w: Double) = wrap(blocks, w).let { wrapped ->
-        wrapped.sumOf { (lines, scale) -> blockHeight(lines, scale) } + wrapped.dropLast(1).sumOf { (_, scale) -> blockGap(scale) }
-    }
-
-    private fun column(x: Double, top: Double, w: Double, blocks: List<Pair<String, Float>>): List<OverlayElement> {
-        val wrapped = wrap(blocks, w)
-        val tops = wrapped.runningFold(top) { y, (lines, scale) -> y + blockHeight(lines, scale) + blockGap(scale) }
-        return wrapped.zip(tops) { (lines, scale, width), y ->
-            OverlayElement(x, y, w, blockHeight(lines, scale), lines.joinToString("\n").miniMsg(), scale, width + MinecraftFont.WRAP_SLACK)
-        }
-    }
+    private fun icon(at: MapPosition, emote: Emote, scale: Float, label: String, onClick: () -> Unit) = layout.emoteElement(
+        emote, scale, MAP_X + at.x * MAP_W, MAP_Y + at.y * MAP_H, anchorX = 0.5, anchorY = 0.5,
+        label = label, hitArt = true, onClick = onClick,
+    )
 
     private val buttonHeight = layout.textHeight(MinecraftFont.LINE_HEIGHT, BODY_SCALE)
     private fun buttonText(label: String) = "  $label  "

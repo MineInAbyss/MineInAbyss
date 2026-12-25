@@ -33,6 +33,7 @@ object TitleItem {
     }
 
     val transparentItem = ItemStack.of(Material.PAPER).apply {
+        setData(DataComponentTypes.ITEM_NAME, Component.empty())
         setData(DataComponentTypes.ITEM_MODEL, ResourcePacks.EMPTY_MODEL)
         setData(DataComponentTypes.TOOLTIP_DISPLAY, hideTooltip)
     }

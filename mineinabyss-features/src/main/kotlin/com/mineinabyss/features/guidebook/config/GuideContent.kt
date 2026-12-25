@@ -12,7 +12,7 @@ class GuideContent(
     val layers: LayersGuideConfig,
     val bestiary: BestiaryConfig,
     val gameplay: GameplayConfig,
-    val locations: LayerLocationRegistry,
+    val locations: LayerLocationsConfig,
 ) {
     init {
         requireUniqueIds("article", gameplay.articles.map { it.id })
@@ -27,7 +27,6 @@ class GuideContent(
 
     fun layer(id: String) = layers.layers.firstOrNull { it.id == id } ?: GuideLayer(id, id, style.colors.muted)
     fun mob(id: String) = bestiary.mobs.firstOrNull { it.id == id }
-    fun article(id: String) = gameplay.articles.firstOrNull { it.id == id }
 
     fun tabTitle(tab: Tab) = when (tab) {
         Tab.PROFILE -> profile.title

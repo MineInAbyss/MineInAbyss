@@ -3,34 +3,47 @@ package com.mineinabyss.features.overlay
 import com.mineinabyss.emojy.config.Emote
 import com.mineinabyss.emojy.emojy
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextColor
 import org.bukkit.Bukkit
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import kotlin.math.roundToInt
 
 object Emotes {
-    // The opaque part of a glyph in text pixels from its top left
+    /** The opaque part of a glyph in text pixels from its top left */
     data class Bounds(val left: Double, val top: Double, val right: Double, val bottom: Double)
 
     private val bounds = mutableMapOf<Emote, Bounds>()
+    private var measured: Array<Emote>? = null
 
     fun find(id: String): Emote? = emojy.emotes.firstOrNull { it.id == id }
 
     fun get(id: String): Emote = find(id) ?: error("Emojy has no emote named $id")
 
-    fun component(emote: Emote): Component = emote.formattedComponent(insert = false)
+    fun component(emote: Emote, color: TextColor? = null): Component =
+        emote.formattedComponent(insert = false).let { if (color == null) it else it.color(color) }
 
     // The client trims transparent columns off the right of a bitmap glyph
     fun width(emote: Emote): Int = bounds(emote).right.roundToInt()
 
-    fun bounds(emote: Emote): Bounds = bounds.getOrPut(emote) {
-        val full = Bounds(0.0, 0.0, emote.height.toDouble(), emote.height.toDouble())
-        val image = texture(emote) ?: return@getOrPut full
+    fun bounds(emote: Emote): Bounds {
+        // Emojy builds a new list on every reload, and an emote with a changed texture still equals its old self
+        val loaded = emojy.emotes
+        if (loaded !== measured) {
+            bounds.clear()
+            measured = loaded
+        }
+        return bounds.getOrPut(emote) { measure(emote) }
+    }
+
+    private fun measure(emote: Emote): Bounds {
+        val height = emote.height.toDouble()
+        val image = texture(emote) ?: return Bounds(0.0, 0.0, height, height)
+        val px = height / image.height
         val opaque = (0 until image.width).flatMap { x -> (0 until image.height).map { y -> x to y } }
             .filter { (x, y) -> image.getRGB(x, y) ushr 24 != 0 }
-            .ifEmpty { return@getOrPut full }
-        val px = emote.height / image.height.toDouble()
-        Bounds(opaque.minOf { it.first } * px, opaque.minOf { it.second } * px, (opaque.maxOf { it.first } + 1) * px, (opaque.maxOf { it.second } + 1) * px)
+            .ifEmpty { return Bounds(0.0, 0.0, height, height) }
+        return Bounds(opaque.minOf { it.first } * px, opaque.minOf { it.second } * px, (opaque.maxOf { it.first } + 1) * px, (opaque.maxOf { it.second } + 1) * px)
     }
 
     // Emojy finds a texture by its file name anywhere in its emotes folder
@@ -40,4 +53,44 @@ object Emotes {
             ?.walkTopDown()?.firstOrNull { it.isFile && it.name == name }
             ?.let(ImageIO::read)
     }
+}
+
+/**
+ * @param anchorX Which point of the emote sits on x, from 0 at its left edge to 1 at its right
+ * @param anchorY Which point of the emote sits on y, from 0 at its top edge to 1 at its bottom
+ * @param hitArt Leaves the transparent edges out of the hit box
+ */
+fun PlaneLayout.emoteElement(
+    emote: Emote,
+    scale: Float,
+    x: Double,
+    y: Double,
+    anchorX: Double = 0.0,
+    anchorY: Double = 0.0,
+    color: TextColor? = null,
+    label: String? = null,
+    depth: Double = PlaneLayout.PLANE_DISTANCE,
+    scaleWithDepth: Boolean = false,
+    hitArt: Boolean = false,
+    id: String? = null,
+    onClick: (() -> Unit)? = null,
+): OverlayElement {
+    val w = textWidth(Emotes.width(emote), scale)
+    val h = textHeight(emote.height, scale)
+    val left = x - w * anchorX
+    val top = y - h * anchorY
+    val art = if (!hitArt) null else Emotes.bounds(emote).let {
+        Box(left + textWidth(it.left, scale), top + textHeight(it.top, scale), textWidth(it.right - it.left, scale), textHeight(it.bottom - it.top, scale))
+    }
+    return OverlayElement(
+        left, top, w, h, Emotes.component(emote, color), scale,
+        label = label,
+        glyphHeight = emote.height,
+        ascent = emote.ascent,
+        depth = depth,
+        scaleWithDepth = scaleWithDepth,
+        hit = art,
+        id = id,
+        onClick = onClick,
+    )
 }

@@ -5,9 +5,7 @@ import com.mineinabyss.features.overlay.Emotes
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.PlaneLayout
 import com.mineinabyss.features.overlay.PlaneView
-import com.mineinabyss.features.overlay.shownTo
-import com.mineinabyss.idofront.spawning.spawn
-import org.bukkit.Color
+import com.mineinabyss.features.overlay.spawnText
 import org.bukkit.Location
 import org.bukkit.entity.Display
 import org.bukkit.entity.Player
@@ -39,7 +37,7 @@ object GuideMap {
 
     /** The lit band is whichever slot holds the marker */
     object Highlight {
-        const val X = 0.5
+        const val X = 0.95
         const val TOP = 0.16
         const val STEP = 0.06
 
@@ -70,19 +68,11 @@ abstract class MapSignal(override val key: String, layout: PlaneLayout, private 
 
     override fun spawn(player: Player, view: PlaneView) {
         this.view = view
-        display = origin(view).spawn<TextDisplay> {
-            text(Emotes.component(emote))
-            isShadowed = false
-            isSeeThrough = false
-            isDefaultBackground = false
-            backgroundColor = Color.fromARGB(0, 0, 0, 0)
-            billboard = if (flat) Display.Billboard.FIXED else Display.Billboard.CENTER
-            brightness = Display.Brightness(15, 15)
+        display = origin(view).spawnText(player, Emotes.component(emote)) {
+            if (flat) billboard = Display.Billboard.FIXED
             teleportDuration = moveTicks
-            isPersistent = false
-            isVisibleByDefault = false
             transformation = transformation.apply { scale.set(view.scale(GuideAssets.MARKER_SCALE)) }
-        }.shownTo(player)
+        }
     }
 
     override fun adopt(old: PlaneElement, view: PlaneView): Boolean {

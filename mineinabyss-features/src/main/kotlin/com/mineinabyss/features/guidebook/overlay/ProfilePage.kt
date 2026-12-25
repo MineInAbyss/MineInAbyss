@@ -2,7 +2,6 @@ package com.mineinabyss.features.guidebook.overlay
 
 import com.mineinabyss.components.playerDataOrNull
 import com.mineinabyss.features.guidebook.config.GuideAction
-import com.mineinabyss.features.guidebook.config.GuideAction.Toggle.Setting
 import com.mineinabyss.features.guidebook.config.GuideContent
 import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.guidebook.config.ProfileBlock
@@ -11,16 +10,16 @@ import com.mineinabyss.features.helpers.cachedLuckpermGroups
 import com.mineinabyss.features.helpers.layer
 import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.Emotes
+import com.mineinabyss.features.overlay.ItemElement
 import com.mineinabyss.features.overlay.MinecraftFont
 import com.mineinabyss.features.overlay.OverlayElement
 import com.mineinabyss.features.overlay.PlaneElement
+import com.mineinabyss.features.overlay.Placement
+import com.mineinabyss.features.overlay.TextBlock
 import com.mineinabyss.features.patreons.patreonTier
-import com.mineinabyss.features.playerprofile.displayRanks
 import com.mineinabyss.features.playerprofile.sortedRanks
 import com.mineinabyss.idofront.textcomponents.miniMsg
-import com.mineinabyss.idofront.time.ticks
 import net.kyori.adventure.text.minimessage.MiniMessage
-import org.bukkit.Statistic
 import org.bukkit.entity.Player
 
 class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent) : GuideWidgets(style, images, content) {
@@ -42,9 +41,9 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
     }
 
     private fun fitted(line: String, w: Double, maxScale: Float) =
-        Block(listOf(line), layout.scaleToFit(w, MinecraftFont.widthWithTags(line), maxScale))
+        TextBlock(listOf(line), layout.scaleToFit(w, MinecraftFont.widthWithTags(line), maxScale))
 
-    private fun identityColumn(ctx: PageContext, values: Map<String, String>, x: Double, w: Double): List<PlaneElement> {
+    private fun identityColumn(ctx: OverlayBook.Screen, values: Map<String, String>, x: Double, w: Double): List<PlaneElement> {
         val player = ctx.player
         val identity = content.profile.identity
         val emote = player.location.layer?.id?.let { content.layer(it).whistle }?.let(Emotes::find)
@@ -59,7 +58,7 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
         return columnHeader(x, w, fill(identity.header, values, player)) + whistle + stack + buttons
     }
 
-    private fun appearanceColumn(ctx: PageContext, values: Map<String, String>, x: Double, w: Double): List<PlaneElement> {
+    private fun appearanceColumn(ctx: OverlayBook.Screen, values: Map<String, String>, x: Double, w: Double): List<PlaneElement> {
         val player = ctx.player
         val appearance = content.profile.appearance
         val slotW = l.slotSize / layout.aspect
@@ -80,11 +79,13 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
         val gear = player.equipment
         return listOf("helmet" to gear.helmet, "chestplate" to gear.chestplate, "leggings" to gear.leggings, "boots" to gear.boots)
             .mapIndexedNotNull { i, (slot, item) ->
-                item.takeUnless { it.isEmpty }?.let { ItemSlotElement(x, l.profileTop + i * (l.slotSize + l.slotGap), slotW, l.slotSize, it, slot, l.itemFill) }
+                if (item.isEmpty) return@mapIndexedNotNull null
+                val centerY = l.profileTop + i * (l.slotSize + l.slotGap) + l.slotSize / 2
+                ItemElement("$slot:${item.hashCode()}", item, Placement(x + slotW / 2, centerY, slotW, l.slotSize * l.itemFill))
             }
     }
 
-    private fun settingsColumn(ctx: PageContext, values: Map<String, String>, x: Double, w: Double): List<PlaneElement> {
+    private fun settingsColumn(ctx: OverlayBook.Screen, values: Map<String, String>, x: Double, w: Double): List<PlaneElement> {
         val player = ctx.player
         val settings = content.profile.settings
         val rows = settings.rows.filter { it.visibleTo(player) }
@@ -120,50 +121,40 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
         )
     }
 
-    private fun commandsColumn(ctx: PageContext, values: Map<String, String>, x: Double, w: Double): List<PlaneElement> {
+    private fun commandsColumn(ctx: OverlayBook.Screen, values: Map<String, String>, x: Double, w: Double): List<PlaneElement> {
         val commands = content.profile.commands
         val header = columnHeader(x, w, commands.title)
         val categories = commands.categories
         val shown = categories.firstOrNull { it.id == ctx.state.commandCategory } ?: categories.firstOrNull() ?: return header
         val cells = categories.map { category ->
-            if (category == shown) Block(listOf("$title<u>${category.button}"), s.compact, category.title)
+            if (category == shown) TextBlock(listOf("$title<u>${category.button}"), s.compact, category.title)
             else link(category.button, category.title) { ctx.navigate { commandCategory = category.id } }
         }
         val tabs = if (categories.size < 2) emptyList() else bottomGrid(x, w, cells)
         val boxBottom = contentBottom(tabs)
         val lines = listOf("$title<b>${shown.title}") + shown.lines.map { fill(it, values, ctx.player) }
-        val box = column(x, l.profileTop, w, lines.map { Block(listOf(it), s.compact) }, gap = l.compactGap).filter { it.bottom <= boxBottom }
+        val box = column(x, l.profileTop, w, lines.map { TextBlock(listOf(it), s.compact) }, gap = l.compactGap).filter { it.bottom <= boxBottom }
         return header + box + tabs
     }
 
-    private fun bottomGrid(x: Double, w: Double, cells: List<Block>, columns: Int = cells.size, floor: Double = 0.0): List<PlaneElement> {
+    private fun bottomGrid(x: Double, w: Double, cells: List<TextBlock>, columns: Int = cells.size, floor: Double = 0.0): List<PlaneElement> {
         val height = grid(x, 0.0, w, columns, cells).maxOfOrNull { it.bottom } ?: return emptyList()
         return grid(x, maxOf(l.profileBottom - height, floor), w, columns, cells)
     }
 
     private fun contentBottom(buttons: List<PlaneElement>) = buttons.minOfOrNull { it.y - l.slotGap } ?: l.profileBottom
 
-    private fun profileValues(ctx: PageContext): Map<String, String> {
+    private fun profileValues(ctx: OverlayBook.Screen): Map<String, String> {
         val player = ctx.player
         val data = player.playerDataOrNull
         val p = content.profile
-        val whistle = player.location.layer?.id?.let { id -> content.layer(id).whistle }
-        val guild = ctx.guild
-        val guildName = guild?.let { MiniMessage.miniMessage().escapeTags(it.name) } ?: "$muted${p.noGuild}"
         return mapOf(
             "name" to player.name,
             "rank" to staffRank(player),
-            "rank_icons" to rankIcons(player),
             "patreon" to if (player.patreonTier > 0) p.patreon else "",
-            "whistle" to (whistle?.let { ":$it:" } ?: "$muted${p.noWhistle}"),
             "coins" to "${data?.orthCoinsHeld ?: 0}",
             "tokens" to "${data?.mittyTokensHeld ?: 0}",
-            "deaths" to "${player.getStatistic(Statistic.DEATHS)}",
-            "hours" to "${player.getStatistic(Statistic.PLAY_ONE_MINUTE).toLong().ticks.inWholeHours}",
-            "guild" to guildLine(guild, guildName),
-            "guild_name" to guildName,
-            "pvp" to stateGlyph(Setting.PVP.isOn(player)),
-            "keepinv" to stateGlyph(Setting.KEEP_INV.isOn(player)),
+            "guild_name" to (ctx.guildName?.let(MiniMessage.miniMessage()::escapeTags) ?: "$muted${p.noGuild}"),
         )
     }
 
@@ -176,14 +167,4 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
     private fun staffRank(player: Player) = player.cachedLuckpermGroups.filter { it in sortedRanks }.minByOrNull { sortedRanks.getValue(it) }
         ?.let { ":player_profile_rank_$it:" }
         ?: "$muted${content.profile.noRank}"
-
-    private fun rankIcons(player: Player) = displayRanks(player.cachedLuckpermGroups)
-        .joinToString(" ") { ":player_profile_rank_$it:" }
-        .ifEmpty { "$muted${content.profile.noRank}" }
-
-    private fun guildLine(guild: GuildInfo?, name: String): String {
-        if (guild == null) return name
-        val info = content.profile.guildInfo.replace("{level}", "${guild.level}").replace("{members}", "${guild.members}")
-        return "$name $muted$info"
-    }
 }

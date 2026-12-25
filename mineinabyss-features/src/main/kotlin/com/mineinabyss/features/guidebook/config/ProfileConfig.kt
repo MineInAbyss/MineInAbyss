@@ -22,7 +22,6 @@ class ProfileConfig(
     val noRank: String = "Delver",
     val patreon: String = ":patreon: <#f96854>Patreon",
     val noWhistle: String = "none",
-    val guildInfo: String = "(lvl {level}, {members} members)",
     val noGuild: String = "None",
     val welcomeMessage: String = "",
     val messages: Messages = Messages(),

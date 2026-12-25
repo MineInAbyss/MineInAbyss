@@ -15,9 +15,9 @@ object MinecraftFont {
 
     /** Vanilla advance widths including the 1 px gap */
     private val widths = mapOf(
-        ' ' to SPACE_WIDTH, '!' to 2, '"' to 5, '\'' to 3, '(' to 5, ')' to 5, '*' to 5, ',' to 2, '.' to 2, ':' to 2, ';' to 2,
+        ' ' to SPACE_WIDTH, '!' to 2, '"' to 4, '\'' to 2, '(' to 4, ')' to 4, '*' to 4, ',' to 2, '.' to 2, ':' to 2, ';' to 2,
         '<' to 5, '>' to 5, '@' to 7, 'I' to 4, '[' to 4, ']' to 4, '`' to 3, 'f' to 5, 'i' to 2, 'k' to 5, 'l' to 3, 't' to 4,
-        '{' to 5, '|' to 2, '}' to 5, '~' to 7,
+        '{' to 4, '|' to 2, '}' to 4, '~' to 7, '★' to 8, '☐' to 10, '☑' to 10,
     )
 
     private val tag = Regex("""(?<!\\)<[^>]+>""")

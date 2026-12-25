@@ -43,7 +43,6 @@ object GuideAssets {
     fun effect(name: String): Key = Key.key("mineinabyss", "overlay/guidebook/$name")
 
     const val TAG_BACK = "guidebook_tag_back"
-    const val IMAGE_MOB = "guidebook_image_mob"
     const val IMAGE_LAYER = "guidebook_image_layer"
     const val MARKER = "guidebook_marker"
 

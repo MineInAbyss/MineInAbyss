@@ -8,7 +8,13 @@ import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.title.Title
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
+import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket
+import net.minecraft.network.syncher.EntityDataSerializers
+import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerPlayer
 import org.bukkit.Location
 import org.bukkit.NamespacedKey
 import org.bukkit.attribute.Attribute
@@ -23,7 +29,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.toJavaDuration
 
 // Hotbar and offhand slots of the player's own inventory menu
-private val HAND_SLOTS = 36..45
+internal val HAND_SLOTS = 36..45
 
 // F5 cannot be blocked, at zero distance both third person views render from the eye
 fun LivingEntity.zeroCameraDistance() {
@@ -54,6 +60,24 @@ fun Player.viewThrough(entity: Entity) {
     toNMS().connection.send(ClientboundSetCameraPacket(entity.toNMS()))
     hideHands()
 }
+
+/** The client also draws the icons, screen tints and particles of its own effects through a foreign camera */
+fun Player.hidePotionEffects() = toNMS().run {
+    activeEffects.forEach { connection.send(ClientboundRemoveMobEffectPacket(id, it.effect)) }
+    connection.send(effectParticles().withoutParticles())
+}
+
+fun Player.showPotionEffects() = toNMS().run {
+    activeEffects.forEach { connection.send(ClientboundUpdateMobEffectPacket(id, it, false)) }
+    connection.send(effectParticles())
+}
+
+private fun ServerPlayer.effectParticles() =
+    ClientboundSetEntityDataPacket(id, entityData.nonDefaultValues.orEmpty().filter { it.serializer() === EntityDataSerializers.PARTICLES })
+
+fun ClientboundSetEntityDataPacket.withoutParticles() = ClientboundSetEntityDataPacket(id, packedItems.map {
+    if (it.serializer() === EntityDataSerializers.PARTICLES) SynchedEntityData.DataValue(it.id, EntityDataSerializers.PARTICLES, emptyList()) else it
+})
 
 fun Player.resetCamera() = toNMS().run { connection.send(ClientboundSetCameraPacket(this)) }
 

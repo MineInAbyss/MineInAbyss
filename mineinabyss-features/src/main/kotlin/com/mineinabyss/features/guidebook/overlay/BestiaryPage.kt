@@ -12,8 +12,6 @@ import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.idofront.textcomponents.miniMsg
 import net.kyori.adventure.key.Key
 
-private val MobEntry.effect get() = (card ?: image)?.let(GuideAssets::effect)
-
 class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent) : GuideWidgets(style, images, content) {
     val page = OverlayPage("bestiary", effect = ::bestiaryEffect, selected = { it.selectedMob != null }) { ctx ->
         val state = ctx.state
@@ -39,9 +37,7 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
             right
     }
 
-    fun mob(mob: MobEntry) = OverlayPage(mob.id, effect = { mob.effect }) { ctx -> chrome(ctx, Tab.BESTIARY) + mobDetail(ctx, mob) }
-
-    private fun filterColumn(ctx: PageContext): List<PlaneElement> {
+    private fun filterColumn(ctx: OverlayBook.Screen): List<PlaneElement> {
         val hidden = ctx.state.hiddenHostilities
         val filters = content.bestiary.hostilities.map { (id, name) ->
             val box = if (id in hidden) t.unchecked else t.checked
@@ -54,14 +50,14 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
         return column(x, l.top + l.headingGap, l.leftX + l.leftW - x, filters)
     }
 
-    private fun mobList(ctx: PageContext, layer: GuideLayer, pages: List<List<MobEntry>>): List<PlaneElement> {
+    private fun mobList(ctx: OverlayBook.Screen, layer: GuideLayer, pages: List<List<MobEntry>>): List<PlaneElement> {
         val entries = pages.getOrNull(ctx.state.mobPage).orEmpty()
             .map { mob -> link(mob.colored) { ctx.navigate { selectedMob = mob.id } } }
             .ifEmpty { listOf(body(content.bestiary.empty)) }
         return column(l.rightX, l.top, l.rightW, listOf(heading(layer.colored)) + entries) + pager(ctx, pages.size)
     }
 
-    private fun pager(ctx: PageContext, pages: Int): List<PlaneElement> {
+    private fun pager(ctx: OverlayBook.Screen, pages: Int): List<PlaneElement> {
         if (pages <= 1) return emptyList()
         val state = ctx.state
         val w = layout.textWidth(MinecraftFont.LINE_HEIGHT, s.subheading)
@@ -78,7 +74,7 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
     }
 
     /** A card is a post effect covering the whole right page */
-    private fun mobDetail(ctx: PageContext, mob: MobEntry): List<PlaneElement> {
+    private fun mobDetail(ctx: OverlayBook.Screen, mob: MobEntry): List<PlaneElement> {
         if (mob.card != null) return emptyList()
         val b = content.bestiary
         val located = mob.layers.joinToString(", ") { content.layer(it).colored }
@@ -94,5 +90,5 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
         return scrolled(ctx, belowImage(mob.image)) { column(l.rightX, it, l.rightW, blocks) }
     }
 
-    private fun bestiaryEffect(state: BookState): Key? = state.selectedMob?.let(content::mob)?.effect
+    private fun bestiaryEffect(state: BookState): Key? = state.selectedMob?.let(content::mob)?.run { card ?: image }?.let(GuideAssets::effect)
 }

@@ -42,7 +42,6 @@ class GuideStyle(
         val image: Float = 0.32f,
         val tab: Float = 0.2f,
         val backTag: Float = 0.2f,
-        val cursor: Float = 0.25f,
         val whistleHover: Float = 1.6f,
         val compact: Float = 0.3f,
         val button: Float = 0.45f,
@@ -159,14 +158,12 @@ class GuideStyle(
     class BackTag(val x: Double = 0.03, val y: Double = 0.026)
 
     /**
-     * @property pitchRange Degrees of head turn that span the page height
      * @property figureDrag Figure degrees per degree of head turn
      * @property figureSpin Figure degrees per scroll notch
      * @property figureTurn Yaw the figure starts at
      */
     @Serializable
     class Input(
-        val pitchRange: Float = 120f,
         val scrollStep: Double = 0.08,
         val figureDrag: Float = 2f,
         val figureSpin: Float = 15f,
