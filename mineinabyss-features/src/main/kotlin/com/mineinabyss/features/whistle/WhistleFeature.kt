@@ -4,16 +4,24 @@ import com.mineinabyss.components.whistle.PlayerWhistle
 import com.mineinabyss.components.whistle.PlayerWhistleChangeEvent
 import com.mineinabyss.components.whistle.Whistle
 import com.mineinabyss.dependencies.get
+import com.mineinabyss.dependencies.gets
 import com.mineinabyss.dependencies.module
+import com.mineinabyss.dependencies.single
 import com.mineinabyss.features.AbyssFeatureConfig
+import com.mineinabyss.geary.papermc.gearyWorld
 import com.mineinabyss.geary.papermc.tracking.entities.toGeary
 import com.mineinabyss.geary.serialization.setPersisting
 import com.mineinabyss.idofront.commands.brigadier.Args
 import com.mineinabyss.idofront.commands.brigadier.oneOf
+import com.mineinabyss.idofront.features.launch
 import com.mineinabyss.idofront.features.listeners
 import com.mineinabyss.idofront.features.mainCommand
+import com.mineinabyss.idofront.features.singleConfig
 import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
+import com.mineinabyss.idofront.time.ticks
+import kotlinx.coroutines.delay
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -38,16 +46,28 @@ fun Player.grantWhistle(rank: Whistle, silent: Boolean = false) {
     if (!silent) success("You are now a ${rank.id} whistle")
 }
 
-class WhistleListener : Listener {
+class WhistleListener(private val whistles: WhistlesModule) : Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     fun PlayerJoinEvent.grantBell() {
         player.grantWhistle(Whistle.BELL, silent = true)
     }
+
+    @EventHandler
+    fun PlayerWhistleChangeEvent.refreshWhistle() = whistles.refresh(player)
 }
 
 val WhistleFeature = module("whistle") {
     require(get<AbyssFeatureConfig>().whistle.enabled) { "Whistle feature is disabled" }
-    listeners(WhistleListener())
+
+    val config by singleConfig<WhistlesConfig>("whistles.yml")
+    val whistles by single { WhistlesModule(config) }
+    listeners(WhistleListener(whistles), WhistleKeepingListener(whistles))
+    gearyWorld { createWhistleRankSystem(whistles) }
+    // Menu buttons only find the whistles once this module is done loading
+    launch {
+        delay(1.ticks)
+        Bukkit.getOnlinePlayers().forEach(whistles::refresh)
+    }
 }.mainCommand {
     "whistle" {
         "set" {
@@ -71,4 +91,4 @@ val WhistleFeature = module("whistle") {
             }
         }
     }
-}
+}.gets<WhistlesModule>()

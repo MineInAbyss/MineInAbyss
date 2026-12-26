@@ -10,6 +10,7 @@ enum class Whistle {
     val id: String get() = name.lowercase()
 }
 
+/** @property usesDelverWhistle only matters for white whistles */
 @Serializable
 @SerialName("mineinabyss:player_whistle")
-data class PlayerWhistle(val rank: Whistle)
+data class PlayerWhistle(val rank: Whistle, val usesDelverWhistle: Boolean = false)

@@ -44,6 +44,7 @@ class MenuButtonsPackets(private val plugin: JavaPlugin, private val buttons: Me
 
     fun forget(player: Player) {
         clicks.remove(player.uniqueId)
+        buttons.forget(player)
     }
 
     private fun read(player: Player, packet: Packet<*>): Packet<*>? {
