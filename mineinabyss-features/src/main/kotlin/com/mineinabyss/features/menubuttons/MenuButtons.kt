@@ -11,12 +11,14 @@ import com.mineinabyss.features.whistle.WhistlesModule
 import com.mineinabyss.idofront.config.WriteMode
 import com.mineinabyss.idofront.config.config
 import com.mineinabyss.idofront.nms.aliases.toNMS
+import net.minecraft.core.component.DataComponents
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.component.CustomData
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.craftbukkit.inventory.CraftItemStack
@@ -98,9 +100,12 @@ class MenuButtons(private val path: Path) {
         return MenuButtonSlot.entries.associate { slot ->
             val item = buttons[slot]?.item?.toItemStack() ?: TitleItem.transparentItem
             val whistle = whistles?.takeIf { it.isWhistle(item, player.world) }?.slotItem(player)
-            slot.menuSlot to CraftItemStack.asNMSCopy(whistle ?: item)
+            slot.menuSlot to CraftItemStack.asNMSCopy(whistle ?: item).apply { lockSlot() }
         }
     }
 }
+
+// The addon mod leaves these in their slot instead of showing them on the cursor until the server corrects it
+private fun ItemStack.lockSlot() = CustomData.update(DataComponents.CUSTOM_DATA, this) { it.putBoolean("mineinabyss:slot_locked", true) }
 
 fun Player.showsButtons() = gameMode == GameMode.SURVIVAL
