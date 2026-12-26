@@ -57,11 +57,11 @@ class MenuButtonsPackets(private val plugin: JavaPlugin, private val buttons: Me
         if (packet !is ServerboundContainerClickPacket || packet.containerId() != InventoryMenu.CONTAINER_ID) return packet
 
         val slot = MenuButtonSlot.at(packet.slotNum().toInt()) ?: return packet.withButtonsMismatched()
-        queueClick(player, slot, packet.containerInput())
+        queueClick(player, slot, packet.containerInput(), isRightClick = packet.buttonNum().toInt() == 1)
         return null
     }
 
-    private fun queueClick(player: Player, slot: MenuButtonSlot, input: ContainerInput) {
+    private fun queueClick(player: Player, slot: MenuButtonSlot, input: ContainerInput, isRightClick: Boolean) {
         val state = clicks.computeIfAbsent(player.uniqueId) { ClickState() }
         if (state.queued.getAndSet(true)) return
 
@@ -69,7 +69,7 @@ class MenuButtonsPackets(private val plugin: JavaPlugin, private val buttons: Me
             state.queued.set(false)
             if (!player.isOnline) return@launch
             val tick = Bukkit.getCurrentTick()
-            if (buttons.click(player, slot, input, runActions = tick >= state.nextActionTick))
+            if (buttons.click(player, slot, input, isRightClick, runActions = tick >= state.nextActionTick))
                 state.nextActionTick = tick + ACTION_COOLDOWN_TICKS
         }
     }

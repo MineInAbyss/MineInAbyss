@@ -53,13 +53,14 @@ class MenuButtons(private val path: Path) {
     }
 
     // The client already moved items around as if the click went through, so its whole inventory gets corrected first
-    fun click(player: Player, slot: MenuButtonSlot, input: ContainerInput, runActions: Boolean): Boolean {
+    fun click(player: Player, slot: MenuButtonSlot, input: ContainerInput, isRightClick: Boolean, runActions: Boolean): Boolean {
         val nmsPlayer = player.toNMS()
         resend(player)
         if (!runActions || !player.showsButtons()) return false
         if (input != ContainerInput.PICKUP && input != ContainerInput.QUICK_MOVE) return false
         if (nmsPlayer.containerMenu !== nmsPlayer.inventoryMenu || !nmsPlayer.inventoryMenu.carried.isEmpty) return false
-        val actions = buttons[slot]?.actions ?: return false
+        val button = buttons[slot] ?: return false
+        val actions = button.rightClickActions?.takeIf { isRightClick } ?: button.actions ?: return false
 
         actions.runIn(actionContext(player))
         return true

@@ -12,10 +12,15 @@ enum class MenuButtonSlot(val menuSlot: Int) {
     }
 }
 
+/**
+ * @property actions a button without any does nothing
+ * @property rightClickActions right clicks run [actions] when this is left out
+ */
 @Serializable
 class MenuButton(
     val item: SerializableItemStack,
-    val actions: Tasks,
+    val actions: Tasks? = null,
+    val rightClickActions: Tasks? = null,
 )
 
 @Serializable
