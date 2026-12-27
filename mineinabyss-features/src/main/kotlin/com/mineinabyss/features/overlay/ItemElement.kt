@@ -1,6 +1,7 @@
 package com.mineinabyss.features.overlay
 
 import com.mineinabyss.idofront.spawning.spawn
+import net.kyori.adventure.text.Component
 import org.bukkit.Location
 import org.bukkit.entity.Display
 import org.bukkit.entity.ItemDisplay
@@ -19,6 +20,7 @@ class ItemElement(
     id: String,
     private val item: ItemStack,
     placement: Placement,
+    override val tooltip: (() -> List<Component>)? = null,
 ) : RetainedElement<ItemDisplay>("item:$id", placement) {
     override fun create(at: Location, player: Player, configure: ItemDisplay.() -> Unit) = at.spawn<ItemDisplay> {
         itemDisplayTransform = ItemDisplay.ItemDisplayTransform.GUI

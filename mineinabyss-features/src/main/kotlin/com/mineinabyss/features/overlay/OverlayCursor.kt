@@ -5,6 +5,7 @@ import com.mineinabyss.features.abyss
 import com.mineinabyss.idofront.nms.aliases.toNMS
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
+import net.kyori.adventure.text.Component
 import net.minecraft.util.Mth
 import org.bukkit.entity.Player
 import kotlin.math.abs
@@ -58,6 +59,8 @@ class OverlayCursor(
 
     fun mount() {
         horse.mount()
+        // The client answers a mount with a line on how to dismount
+        player.sendActionBar(Component.empty())
         probing = abyss.launch(player.toNMS().connection.connection.channel.eventLoop().asCoroutineDispatcher()) { awaitEscape() }
         mounted = true
     }

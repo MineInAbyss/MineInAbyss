@@ -94,7 +94,7 @@ class LocationsPage(style: GuideStyle, images: GuideImages, content: GuideConten
         val map = style.map
         fun beside(band: Int, x: Double, w: Double, text: String): OverlayElement {
             val top = (map.top(band) + map.bottom(band)) / 2 - lineHeight(s.small) / 2
-            return column(x, top, w, small(text), center = true).single()
+            return column(x, top, w, small(text), center = true).single() as OverlayElement
         }
         val iconX = map.x + map.w + l.mapIcons.gap
         val icons = known.mapValues { (band, layer) -> layer.whistle?.let { beside(band, iconX, l.mapIcons.width, ":$it:") } }

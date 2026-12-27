@@ -15,7 +15,6 @@ import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.nms.aliases.toNMS
 import com.mineinabyss.idofront.time.ticks
 import kotlinx.coroutines.delay
-import net.kyori.adventure.text.Component
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket
 import net.minecraft.server.level.ServerPlayer
@@ -113,7 +112,6 @@ object Overlays {
         player.postEffects().update()
         player.showSelf()
         player.suppressCustomHud(false)
-        player.sendActionBar(Component.empty())
         session.sound(session.screen.sounds.close)
     }
 

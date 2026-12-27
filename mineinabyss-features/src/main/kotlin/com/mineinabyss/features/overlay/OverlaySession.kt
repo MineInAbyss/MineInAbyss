@@ -7,7 +7,6 @@ import com.mineinabyss.features.helpers.freeze
 import com.mineinabyss.features.helpers.hideSelf
 import com.mineinabyss.features.helpers.viewThrough
 import com.mineinabyss.idofront.nms.aliases.toNMS
-import com.mineinabyss.idofront.textcomponents.miniMsg
 import kotlinx.coroutines.delay
 import net.kyori.adventure.key.Key
 import net.minecraft.network.protocol.common.ClientboundPostEffectsPacket
@@ -48,6 +47,9 @@ class OverlaySession(
         private set
     var shown = false
         private set
+    private var tooltip: List<PlaneElement> = emptyList()
+    private var mirrorTooltip: List<PlaneElement> = emptyList()
+    private var tooltipFrom: Box? = null
 
     /** Read on the netty thread */
     @Volatile internal var shownEffect: Identifier? = null
@@ -105,6 +107,7 @@ class OverlaySession(
 
         // Elements can move under a resting cursor
         if (!cursor.held) hoverOver(target())
+        if (hovered?.hitBox != tooltipFrom) showTooltip()
     }
 
     private fun clearView() {
@@ -154,7 +157,7 @@ class OverlaySession(
         shownContent = content
         cursor.hold(screen.holdsCursor(this))
         setHovered(target())
-        hint()
+        showTooltip()
     }
 
     /** [removeElements] takes whatever is still lingering, since a plugin disable cancels the delayed removal */
@@ -168,7 +171,7 @@ class OverlaySession(
         }
     }
 
-    fun removeElements() = (elements + mirror + lingering).forEach(PlaneElement::remove)
+    fun removeElements() = (elements + mirror + lingering + tooltip + mirrorTooltip).forEach(PlaneElement::remove)
 
     private fun place(old: List<PlaneElement>, new: List<PlaneElement>, view: PlaneView) = old.toMutableList().also { spare ->
         new.forEach { element ->
@@ -179,11 +182,11 @@ class OverlaySession(
     }
 
     private fun target() = elements
-        .filter { it.clickable && it.contains(cursor.x, cursor.y) }
+        .filter { (it.clickable || it.tooltip != null) && it.contains(cursor.x, cursor.y) }
         .minByOrNull { it.hitBox.distanceSq(cursor.x, cursor.y, view.layout.aspect) }
 
     private fun hoverOver(element: PlaneElement?) {
-        if (setHovered(element)) hint()
+        if (setHovered(element)) showTooltip()
     }
 
     private fun setHovered(element: PlaneElement?): Boolean {
@@ -196,7 +199,23 @@ class OverlaySession(
 
     private fun hover(element: PlaneElement, on: Boolean) {
         element.hover(on)
-        mirror.firstOrNull { it.key == element.key }?.hover(on)
+        mirrored(element)?.hover(on)
+    }
+
+    private fun mirrored(element: PlaneElement) = mirror.firstOrNull { it.key == element.key }
+
+    private fun showTooltip() {
+        tooltipFrom = hovered?.hitBox
+        tooltip = replaceTooltip(tooltip, hovered, view)
+        mirrorTooltip = replaceTooltip(mirrorTooltip, hovered?.let(::mirrored), mirrorView)
+    }
+
+    private fun replaceTooltip(old: List<PlaneElement>, element: PlaneElement?, view: PlaneView): List<PlaneElement> {
+        val new = runCatching { element?.let(screen::tooltipOf) }
+            .onFailure { abyss.logger.w("Overlay ${screen.postEffect} tooltip of ${element?.key} failed to build: $it") }
+            .getOrNull().orEmpty()
+        place(old, new, view).forEach(PlaneElement::remove)
+        return new
     }
 
     /**
@@ -209,8 +228,6 @@ class OverlaySession(
         shownEffect = effect
         player.toNMS().connection.send(ClientboundPostEffectsPacket(listOf(effect)))
     }
-
-    fun hint() = player.sendActionBar(screen.hint(hovered).miniMsg())
 
     fun isOpen() = Overlays.session(player) === this
 

@@ -12,7 +12,6 @@ import com.mineinabyss.features.helpers.layer
 import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.Emotes
 import com.mineinabyss.features.overlay.MinecraftFont
-import com.mineinabyss.features.overlay.OverlayElement
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.TextBlock
 import com.mineinabyss.features.overlay.TextColumn
@@ -22,7 +21,6 @@ import net.kyori.adventure.text.format.TextColor
 import org.bukkit.entity.Player
 
 private val placeholder = Regex("""\{([a-z_]+)}""")
-private val tagsAndEmotes = Regex("<[^>]+>|:[a-z0-9_]+:")
 private val tags = Regex("<[^>]+>")
 private val soleEmote = Regex(":([a-z0-9_]+):")
 
@@ -31,7 +29,6 @@ private val standaloneEmote = Regex("(?<!\\w):[a-z0-9_]+:")
 
 internal val GuideLayer.colored get() = "<$color>$name"
 internal val MobEntry.colored get() = "<$color>$name"
-internal fun String.withoutTags() = replace(tagsAndEmotes, "").trim()
 
 /** A cell that is only an emote, drawn at the emote's own height rather than a text line's */
 private val TextBlock.icon get() = lines.singleOrNull()?.replace(tags, "")?.trim()
@@ -77,7 +74,7 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
     protected fun small(text: String, label: String? = null, onClick: (() -> Unit)? = null) = TextBlock(listOf(text), s.small, label, onClick = onClick)
     protected fun link(text: String, label: String? = null, onClick: () -> Unit): TextBlock {
         val upright = text.replace(standaloneEmote) { "<italic:false>${it.value}</italic>" }
-        return TextBlock(listOf("<${c.link}><i>$upright"), s.body, label ?: text.withoutTags(), onClick = onClick)
+        return TextBlock(listOf("<${c.link}><i>$upright"), s.body, label, onClick = onClick)
     }
 
     protected fun lineHeight(scale: Float) = layout.textHeight(MinecraftFont.LINE_HEIGHT, scale)
@@ -119,12 +116,12 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
     protected fun belowImage(image: String?) = l.top + (image?.let(images::height)?.plus(l.imageGap) ?: 0.0)
 
     /** All of the content is shown at once, since the page shader hides what is outside the clip rows */
-    protected fun scrolled(ctx: OverlayBook.Screen, elements: List<OverlayElement>): List<OverlayElement> {
+    protected fun scrolled(ctx: OverlayBook.Screen, elements: List<PlaneElement>): List<PlaneElement> {
         val state = ctx.state
         val visibleBottom = l.clipBottom - l.scrollMargin
         state.maxScroll = (elements.maxOf { it.bottom } - visibleBottom).coerceIn(0.0, GuideAssets.MAX_SCROLL)
         if (state.scroll.target > state.maxScroll) state.scroll.jumpTo(state.maxScroll)
-        return elements.map { it.follow(state.scroll, window = clip) }
+        return elements.onEach { it.follow(state.scroll, clip) }
     }
 
     /** PlaceholderAPI runs on the template first, so values a player controls never reach it */
@@ -151,7 +148,7 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
                 dimUnselected -> muted
                 else -> "<${layer.color}>"
             }
-            small("$whistle$color${layer.label}$marker", label = layer.name) { onSelect(layer.id) }
+            small("$whistle$color${layer.label}$marker", label = layer.name.takeIf { it != layer.label }) { onSelect(layer.id) }
         }
         return column(l.leftX, l.top + l.headingGap, w, blocks, gap = l.compactGap)
     }
