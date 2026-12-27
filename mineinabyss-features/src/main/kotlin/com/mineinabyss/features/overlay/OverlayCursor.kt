@@ -1,7 +1,13 @@
 package com.mineinabyss.features.overlay
 
+import com.github.shynixn.mccoroutine.bukkit.launch
+import com.mineinabyss.features.abyss
+import com.mineinabyss.idofront.nms.aliases.toNMS
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
 import net.minecraft.util.Mth
 import org.bukkit.entity.Player
+import kotlin.math.abs
 
 /** Degrees of head turn that move the cursor by the height of the screen, keep this and the bounds in sync with overlay_cursor.glsl */
 private const val CURSOR_TURN = 150f
@@ -11,16 +17,26 @@ private const val CURSOR_REACH_X = 0.85f
 private const val CURSOR_REACH_Y = 0.48f
 
 /**
+ * A moving mouse already shows that no screen is open, and the client reports it every tick.
+ * The cursor of a distant player hops when a probe meets a movement, so they get up to this much more
+ */
+private const val PROBE_STILL_MILLIS = 40L
+
+/**
  * Follows the player's aim, which the client draws as the cursor by itself.
- * The aim arrives on the netty thread, and so does the callback
+ * The aim arrives on the netty thread, and so do both callbacks
  * @property onMove Gets the degrees the mouse turned and tilted, and whether the cursor was held
+ * @property onEscape The player closed the menu with the escape key
  */
 class OverlayCursor(
     private val player: Player,
     private val view: PlaneView,
     private val onMove: (turn: Float, tilt: Float, held: Boolean) -> Unit,
+    private val onEscape: () -> Unit,
 ) {
     private val horse = AimHorse(player, view)
+    private val probe = ScreenProbe(horse)
+    private var probing: Job? = null
     @Volatile private var mounted = false
 
     /** In page units, as is [y] */
@@ -33,6 +49,7 @@ class OverlayCursor(
 
     private var lastYaw = view.eye.yaw
     private var lastPitch = 0f
+    private var lastMove = System.currentTimeMillis()
 
     /** Yaw relative to the page, which counts on past half a turn where the client's own aim wraps */
     private var turned = 0f
@@ -41,10 +58,23 @@ class OverlayCursor(
 
     fun mount() {
         horse.mount()
+        probing = abyss.launch(player.toNMS().connection.connection.channel.eventLoop().asCoroutineDispatcher()) { awaitEscape() }
         mounted = true
     }
 
-    fun remove() = horse.remove()
+    fun remove() {
+        probing?.cancel()
+        horse.remove()
+    }
+
+    private suspend fun awaitEscape() {
+        do {
+            probe.awaitNext()
+            val start = System.currentTimeMillis()
+            val still = start - lastMove > PROBE_STILL_MILLIS + (probe.roundTrip.inWholeMilliseconds / 4).coerceAtMost(PROBE_STILL_MILLIS)
+        } while (!still || !probe.closeScreen(Aim(lastYaw, lastPitch)) || lastMove >= start)
+        onEscape()
+    }
 
     @Synchronized
     fun look(yaw: Float, pitch: Float) {
@@ -53,10 +83,12 @@ class OverlayCursor(
         lastYaw = yaw
         lastPitch = pitch
         turned += turn
+        val moved = abs(turn) > MIN_MOUSE_TURN || abs(tilt) > MIN_MOUSE_TURN
+        if (moved) lastMove = System.currentTimeMillis()
         if (!mounted) return
         val holding = held
         if (!holding) aim()
-        onMove(turn, tilt, holding)
+        if (moved) onMove(turn, tilt, holding)
     }
 
     private fun aim() {
@@ -80,4 +112,15 @@ class OverlayCursor(
         } else horse.turn(heldTurn - turned, heldPitch - lastPitch)
         horse.showCursor(!hold)
     }
+
+    /** Whether the pong was an answer to a probe */
+    fun pong(id: Int): Boolean {
+        if (!horse.isAnswer(id)) return false
+        probe.answer(Aim(lastYaw, lastPitch))
+        return true
+    }
+
+    fun ticked() = probe.ticked()
+
+    fun respawn() = probe.respawn()
 }
