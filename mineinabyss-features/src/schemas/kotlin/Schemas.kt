@@ -1,5 +1,5 @@
 import com.mineinabyss.features.AbyssFeatureConfig
-import com.mineinabyss.features.achievements.AchievementsConfig
+import com.mineinabyss.features.advancements.AdvancementsConfig
 import com.mineinabyss.features.anticheese.AntiCheeseConfig
 import com.mineinabyss.features.dialogs.DialogsConfig
 import com.mineinabyss.features.goals.GoalsConfig
@@ -19,7 +19,7 @@ import kotlinx.serialization.KSerializer
 
 fun main(args: Array<String>) = writeSchemas(args) {
     config("config", "config.yml") { AbyssFeatureConfig.serializer() }
-    config("achievements", "achievements.yml") { AchievementsConfig.serializer() }
+    config("advancements", "advancements.yml") { AdvancementsConfig.serializer() }
     config("anticheese", "anticheese.yml") { AntiCheeseConfig.serializer() }
     config("dialogs", "dialogs/config.yml") { DialogsConfig.serializer() }
     config("goals", "goals.yml") { GoalsConfig.serializer() }

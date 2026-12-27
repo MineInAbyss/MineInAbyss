@@ -1,10 +1,13 @@
 package com.mineinabyss.features.goals.goalListener
 
+import com.github.shynixn.mccoroutine.bukkit.launch
+import com.mineinabyss.features.abyss
 import com.mineinabyss.features.goals.FactKind
 import com.mineinabyss.features.goals.ItemCategories
 import com.mineinabyss.features.goals.ItemCategory
 import com.mineinabyss.features.goals.repository.GoalRepository
 import com.mineinabyss.geary.papermc.spawning.locations.PlayerEnterRegionEvent
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -23,8 +26,14 @@ class GoalListener(
 ) : Listener {
     private val categories = ItemCategories(itemCategories)
 
+    init {
+        Bukkit.getOnlinePlayers().forEach { abyss.launch { load(it) } }
+    }
+
     @EventHandler
-    suspend fun PlayerJoinEvent.onJoin() {
+    suspend fun PlayerJoinEvent.onJoin() = load(player)
+
+    private suspend fun load(player: Player) {
         repository.loadPlayer(player)
         onLoaded(player)
     }

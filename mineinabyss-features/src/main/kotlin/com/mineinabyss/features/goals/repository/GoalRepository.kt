@@ -41,6 +41,7 @@ class GoalRepository(
     }
 
     fun startGoal(player: Player, goal: Goal): Boolean {
+        if (!cache.isLoaded(player)) return false
         if (cache[player, goal.id] != null) return false // already tracked
         persist(player, goal.id, GoalProgress())
         return true // tracking start
@@ -85,9 +86,8 @@ class GoalRepository(
         player.launchWrite { store.remove(player, goal.id) }
     }
 
-    fun recordFact(player: Player, kind: FactKind, value: String = "true", amount: Int = 1) { // true default value for one-off facts
-        goals.forEach { goal -> applyFact(player, goal, kind, value, amount) }
-    }
+    fun recordFact(player: Player, kind: FactKind, value: String = "true", amount: Int = 1) = // true default value for one-off facts
+        recordFactAny(player, kind, listOf(value), amount)
 
     fun recordFactAny(player: Player, kind: FactKind, values: Collection<String>, amount: Int = 1) {
         if (values.isEmpty()) return
@@ -110,18 +110,6 @@ class GoalRepository(
     fun seedCurrentRegions(player: Player) {
         val regions = Services.getOrNull<RegionService>()?.regionsAt(player.location) ?: return
         regions.forEach { recordFact(player, FactKind.REGION_ENTER, it) }
-    }
-
-    private fun applyFact(player: Player, goal: Goal, kind: FactKind, value: String, amount: Int) {
-        if (!goal.tracksAny(kind, value)) return
-        updateProgress(player, goal) { progress ->
-            val updated = progress.conditions.toMutableMap()
-            goal.conditions.forEachIndexed { i, condition ->
-                if (condition.tracks(kind, value))
-                    updated[i] = condition.advance(updated[i] ?: ConditionProgress(), value, amount)
-            }
-            progress.copy(conditions = updated)
-        }
     }
 
     fun updateProgress(player: Player, goal: Goal, update: (GoalProgress) -> GoalProgress) {

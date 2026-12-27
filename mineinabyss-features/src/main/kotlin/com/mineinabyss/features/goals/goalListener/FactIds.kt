@@ -27,11 +27,8 @@ fun ItemStack.itemFactIds(world: World): List<String> = buildList {
     add(type.key.asString())
 }
 
-fun Entity.entityFactIds(): List<String> = killFactIds()
-
 fun entityHitFactIds(weapon: ItemStack?, victim: Entity, world: World): List<String> {
     val weapons = weapon?.itemFactIds(world) ?: listOf(Material.AIR.key.asString())
-    val targets = victim.entityFactIds()
+    val targets = victim.killFactIds()
     return weapons.flatMap { w -> targets.map { t -> pairFact(w, t) } }
 }
-

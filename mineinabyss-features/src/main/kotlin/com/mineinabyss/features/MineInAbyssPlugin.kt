@@ -5,7 +5,7 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import com.mineinabyss.components.curse.AscensionEffect
 import com.mineinabyss.dependencies.*
-import com.mineinabyss.features.achievements.AchievementsFeature
+import com.mineinabyss.features.advancements.AdvancementsFeature
 import com.mineinabyss.features.ansible.ConfigPullFeature
 import com.mineinabyss.features.anticheese.AntiCheeseFeature
 import com.mineinabyss.features.cinematics.CinematicsFeature
@@ -153,7 +153,7 @@ class MineInAbyssPlugin : JavaPlugin(), AbyssContext {
             LocationPointsFeature,
             TransitionFeature,
             AntiCheeseFeature,
-            AchievementsFeature,
+            AdvancementsFeature,
             CinematicsFeature,
             ConfigPullFeature,
             CoreFeature,
