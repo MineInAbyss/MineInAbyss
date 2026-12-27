@@ -112,6 +112,7 @@ class GuideStyle(
             require(bookHeight > 0 && bookHeight <= 1) { "Guidebook bookHeight must be above 0 and at most 1" }
             require(clipTop < clipBottom) { "Guidebook clipTop must be above clipBottom" }
             require(linkColumns > 0) { "Guidebook linkColumns must be positive" }
+            require(mobsPerPage > 0) { "Guidebook mobsPerPage must be positive" }
         }
     }
 

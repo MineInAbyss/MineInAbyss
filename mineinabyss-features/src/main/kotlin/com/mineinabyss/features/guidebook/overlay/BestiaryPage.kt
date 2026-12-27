@@ -16,7 +16,7 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
     val page = OverlayPage("bestiary", effect = ::bestiaryEffect, selected = { it.selectedMob != null }) { ctx ->
         val state = ctx.state
         val selected = state.bestiaryLayer
-            ?: ctx.player.location.layer?.id
+            ?: ctx.player.location.layer?.id?.takeIf { id -> content.layers.layers.any { it.id == id } }
             ?: content.bestiary.defaultLayer
             ?: content.layers.layers.firstOrNull()?.id
             ?: ""

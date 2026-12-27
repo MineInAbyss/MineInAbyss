@@ -20,6 +20,7 @@ import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.ai.attributes.AttributeInstance
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -34,6 +35,9 @@ import kotlin.math.roundToInt
 private const val DROP = 1.0
 private const val MARKER = 254
 private const val MILLIS_PER_TICK = 50
+
+/** A rider of full size has its head over a block above the eye, and under a low ceiling the client covers the screen with the block it is in */
+private const val RIDER_SCALE = 0.0625
 
 /**
  * A horse only this client knows, which the client itself turns with the mouse.
@@ -64,6 +68,7 @@ class AimHorse(private val player: Player, private val view: PlaneView) {
         send(ClientboundUpdateAttributesPacket(horse.id, horse.attributes.syncableAttributes))
         equip(EquipmentSlot.SADDLE, saddle())
         showCursor(true)
+        sendScale(AttributeInstance(Attributes.SCALE) {}.apply { baseValue = RIDER_SCALE })
         seat(anchor, horse.id)
         seat(horse, player.entityId)
     }
@@ -81,7 +86,12 @@ class AimHorse(private val player: Player, private val view: PlaneView) {
         turn(yaw, pitch)
     }
 
-    fun remove() = send(ClientboundRemoveEntitiesPacket(horse.id, anchor.id))
+    fun remove() {
+        send(ClientboundRemoveEntitiesPacket(horse.id, anchor.id))
+        player.toNMS().getAttribute(Attributes.SCALE)?.let(::sendScale)
+    }
+
+    private fun sendScale(scale: AttributeInstance) = send(ClientboundUpdateAttributesPacket(player.entityId, listOf(scale)))
 
     private fun <T : Entity> create(type: EntityType<T>) = checkNotNull(type.create(view.eye.world.toNMS(), EntitySpawnReason.COMMAND))
 

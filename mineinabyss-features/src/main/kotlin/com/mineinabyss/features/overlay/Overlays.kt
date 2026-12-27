@@ -6,7 +6,7 @@ import com.mineinabyss.features.abyss
 import com.mineinabyss.features.custom_hud.CustomHudFeature
 import com.mineinabyss.features.helpers.releaseAttribute
 import com.mineinabyss.features.helpers.resetCamera
-import com.mineinabyss.features.helpers.showPotionEffects
+import com.mineinabyss.features.helpers.showSelf
 import com.mineinabyss.features.helpers.spawnStand
 import com.mineinabyss.features.helpers.unfreeze
 import com.mineinabyss.features.helpers.zeroAttribute
@@ -111,7 +111,7 @@ object Overlays {
         // The swallowed hotbar packets left the client on another slot
         player.inventory.heldItemSlot = player.inventory.heldItemSlot
         player.postEffects().update()
-        player.showPotionEffects()
+        player.showSelf()
         player.suppressCustomHud(false)
         player.sendActionBar(Component.empty())
         session.sound(session.screen.sounds.close)
@@ -141,6 +141,8 @@ object Overlays {
      * When the client dismounted itself, vanilla moves the player after the event
      */
     private fun restore(player: Player, session: OverlaySession) {
+        if (!session.shown) return player.setRotation(session.origin.yaw, session.origin.pitch)
+
         if (player.vehicle === session.camera) {
             if (!player.teleport(session.origin)) player.leaveVehicle()
             player.fallDistance = session.fallDistance

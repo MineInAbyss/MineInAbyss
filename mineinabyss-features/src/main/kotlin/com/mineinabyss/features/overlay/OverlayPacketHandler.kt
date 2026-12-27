@@ -4,8 +4,7 @@ import com.github.shynixn.mccoroutine.bukkit.launch
 import com.mineinabyss.features.abyss
 import com.mineinabyss.features.helpers.HAND_SLOTS
 import com.mineinabyss.features.helpers.TitleItem
-import com.mineinabyss.features.helpers.hideHands
-import com.mineinabyss.features.helpers.withoutParticles
+import com.mineinabyss.features.helpers.hidden
 import com.mineinabyss.idofront.nms.aliases.toNMS
 import io.netty.channel.ChannelDuplexHandler
 import io.netty.channel.ChannelHandlerContext
@@ -40,9 +39,7 @@ class OverlayPacketHandler(private val player: Player) : ChannelDuplexHandler() 
             // Riding a horse makes the client ask the server for its inventory instead of opening one
             is ServerboundPlayerCommandPacket -> if (msg.action == ServerboundPlayerCommandPacket.Action.OPEN_INVENTORY) return sync { Overlays.close(player) }
             is ServerboundInteractPacket, is ServerboundAttackPacket, is ServerboundPunchPacket -> return sync { Overlays.click(player) }
-            // The client already dropped the item that hides its hand
-            is ServerboundPlayerActionPacket -> if (msg.action == Action.DROP_ITEM || msg.action == Action.DROP_ALL_ITEMS)
-                return sync { if (Overlays.session(player) != null) player.hideHands() }
+            is ServerboundPlayerActionPacket -> if (msg.action == Action.DROP_ITEM || msg.action == Action.DROP_ALL_ITEMS) return
             is ServerboundMovePlayerPacket -> if (msg.hasRotation()) {
                 runCatching { cursor?.look(msg.getYRot(0f), msg.getXRot(0f)) }
                     .onFailure { abyss.logger.w("Overlay look failed for ${player.name}: $it") }
@@ -55,7 +52,7 @@ class OverlayPacketHandler(private val player: Player) : ChannelDuplexHandler() 
         if (!abyss.isEnabled) return super.write(ctx, msg, promise)
         when {
             coversPage(msg) -> promise.trySuccess()
-            msg is ClientboundSetEntityDataPacket && msg.id == entityId -> super.write(ctx, msg.withoutParticles(), promise)
+            msg is ClientboundSetEntityDataPacket && msg.id == entityId -> super.write(ctx, msg.hidden(), promise)
             else -> super.write(ctx, msg, promise)
         }
     }

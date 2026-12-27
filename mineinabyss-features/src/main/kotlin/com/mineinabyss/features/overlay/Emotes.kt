@@ -5,7 +5,9 @@ import com.mineinabyss.emojy.emojy
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextColor
 import org.bukkit.Bukkit
+import java.awt.Rectangle
 import java.awt.image.BufferedImage
+import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.roundToInt
 
@@ -14,6 +16,7 @@ object Emotes {
     data class Bounds(val left: Double, val top: Double, val right: Double, val bottom: Double)
 
     private val bounds = mutableMapOf<Emote, Bounds>()
+    private var textures = emptyMap<String, File>()
     private var measured: Array<Emote>? = null
 
     fun find(id: String): Emote? = emojy.emotes.firstOrNull { it.id == id }
@@ -31,6 +34,7 @@ object Emotes {
         val loaded = emojy.emotes
         if (loaded !== measured) {
             bounds.clear()
+            textures = findTextures()
             measured = loaded
         }
         return bounds.getOrPut(emote) { measure(emote) }
@@ -38,21 +42,23 @@ object Emotes {
 
     private fun measure(emote: Emote): Bounds {
         val height = emote.height.toDouble()
-        val image = texture(emote) ?: return Bounds(0.0, 0.0, height, height)
+        val image = textures[emote.texture.value().substringAfterLast('/')]?.let(ImageIO::read) ?: return Bounds(0.0, 0.0, height, height)
         val px = height / image.height
-        val opaque = (0 until image.width).flatMap { x -> (0 until image.height).map { y -> x to y } }
-            .filter { (x, y) -> image.getRGB(x, y) ushr 24 != 0 }
-            .ifEmpty { return Bounds(0.0, 0.0, height, height) }
-        return Bounds(opaque.minOf { it.first } * px, opaque.minOf { it.second } * px, (opaque.maxOf { it.first } + 1) * px, (opaque.maxOf { it.second } + 1) * px)
+        val opaque = image.opaquePart() ?: return Bounds(0.0, 0.0, height, height)
+        return Bounds(opaque.x * px, opaque.y * px, opaque.maxX * px, opaque.maxY * px)
+    }
+
+    private fun BufferedImage.opaquePart(): Rectangle? {
+        val pixels = getRGB(0, 0, width, height, null, 0, width)
+        val opaque = pixels.indices.filter { pixels[it] ushr 24 != 0 }.ifEmpty { return null }
+        val left = opaque.minOf { it % width }
+        val top = opaque.first() / width
+        return Rectangle(left, top, opaque.maxOf { it % width } + 1 - left, opaque.last() / width + 1 - top)
     }
 
     // Emojy finds a texture by its file name anywhere in its emotes folder
-    private fun texture(emote: Emote): BufferedImage? {
-        val name = emote.texture.value().substringAfterLast('/')
-        return Bukkit.getPluginManager().getPlugin("Emojy")?.dataFolder?.resolve("emotes")
-            ?.walkTopDown()?.firstOrNull { it.isFile && it.name == name }
-            ?.let(ImageIO::read)
-    }
+    private fun findTextures() = Bukkit.getPluginManager().getPlugin("Emojy")?.dataFolder?.resolve("emotes")
+        ?.walkTopDown()?.filter { it.isFile }?.associateBy { it.name }.orEmpty()
 }
 
 /**

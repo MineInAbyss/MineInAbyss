@@ -32,6 +32,5 @@ interface OverlayScreen {
     fun scroll(session: OverlaySession, notches: Int) {}
     fun holdsCursor(session: OverlaySession): Boolean = false
     fun drag(session: OverlaySession, yaw: Float, pitch: Float) {}
-    fun hint(hovered: PlaneElement?): String =
-        hovered?.label?.let { "<gold>$it" } ?: "<gray>Move the mouse to aim, click to select, sneak to close"
+    fun hint(hovered: PlaneElement?): String = hovered?.label?.let { "<gold>$it" }.orEmpty()
 }
