@@ -9,6 +9,7 @@ class OverlaySounds(
     val close: Key? = Key.key("item.book.put"),
     val click: Key? = Key.key("ui.button.click"),
     val volume: Float = 0.6f,
+    val hover: Sound? = null,
 ) {
     fun play(player: Player, key: Key?) = key?.let { player.playSound(Sound.sound(it, Sound.Source.MASTER, volume, 1f)) }
 }
@@ -29,6 +30,9 @@ interface OverlayScreen {
     val reserved: Box? get() = null
 
     fun build(session: OverlaySession): List<PlaneElement>
+
+    /** The page behind the player for the F5 front view, which cannot share elements with the other one */
+    fun buildMirror(session: OverlaySession) = build(session)
 
     fun tick(session: OverlaySession) {}
     fun scroll(session: OverlaySession, notches: Int) {}

@@ -12,8 +12,11 @@ import javax.imageio.ImageIO
 import kotlin.math.roundToInt
 
 object Emotes {
-    /** The opaque part of a glyph in text pixels from its top left */
-    data class Bounds(val left: Double, val top: Double, val right: Double, val bottom: Double)
+    /**
+     * The opaque part of a glyph in text pixels from its top left
+     * @property textureWidth Width with the transparent edges
+     */
+    data class Bounds(val left: Double, val top: Double, val right: Double, val bottom: Double, val textureWidth: Double)
 
     private val bounds = mutableMapOf<Emote, Bounds>()
     private var textures = emptyMap<String, File>()
@@ -42,10 +45,11 @@ object Emotes {
 
     private fun measure(emote: Emote): Bounds {
         val height = emote.height.toDouble()
-        val image = textures[emote.fileName]?.let(ImageIO::read) ?: return Bounds(0.0, 0.0, height, height)
+        val image = textures[emote.fileName]?.let(ImageIO::read) ?: return Bounds(0.0, 0.0, height, height, height)
         val px = height / image.height
-        val opaque = image.opaquePart() ?: return Bounds(0.0, 0.0, height, height)
-        return Bounds(opaque.x * px, opaque.y * px, opaque.maxX * px, opaque.maxY * px)
+        val width = image.width * px
+        val opaque = image.opaquePart() ?: return Bounds(0.0, 0.0, height, height, width)
+        return Bounds(opaque.x * px, opaque.y * px, opaque.maxX * px, opaque.maxY * px, width)
     }
 
     private fun BufferedImage.opaquePart(): Rectangle? {

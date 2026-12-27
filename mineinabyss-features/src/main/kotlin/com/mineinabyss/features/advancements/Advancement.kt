@@ -5,7 +5,6 @@ import com.mineinabyss.features.goals.GoalCondition
 import com.mineinabyss.features.goals.ItemCategory
 import kotlinx.serialization.Serializable
 
-
 @Serializable
 data class Advancement(
     val id: String,
@@ -24,5 +23,5 @@ data class AdvancementsConfig(
     val advancements: List<Advancement> = emptyList(),
     val itemCategories: List<ItemCategory> = emptyList(),
 ) {
-    fun byId(id: String): Advancement? { return advancements.find { it.id == id } }
+    fun byId(id: String) = advancements.find { it.id == id }
 }
