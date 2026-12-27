@@ -10,6 +10,7 @@ import io.netty.channel.ChannelDuplexHandler
 import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelPromise
 import net.minecraft.network.protocol.common.ClientboundPostEffectsPacket
+import net.minecraft.network.protocol.common.ServerboundPongPacket
 import net.minecraft.network.protocol.game.*
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action
 import net.minecraft.world.item.ItemStack
@@ -40,6 +41,12 @@ class OverlayPacketHandler(private val player: Player) : ChannelDuplexHandler() 
             is ServerboundPlayerCommandPacket -> if (msg.action == ServerboundPlayerCommandPacket.Action.OPEN_INVENTORY) return sync { Overlays.close(player) }
             is ServerboundInteractPacket, is ServerboundAttackPacket, is ServerboundPunchPacket -> return sync { Overlays.click(player) }
             is ServerboundPlayerActionPacket -> if (msg.action == Action.DROP_ITEM || msg.action == Action.DROP_ALL_ITEMS) return
+            is ServerboundClientCommandPacket -> if (msg.action == ServerboundClientCommandPacket.Action.PERFORM_RESPAWN) {
+                cursor?.respawn()
+                return
+            }
+            is ServerboundClientTickEndPacket -> cursor?.ticked()
+            is ServerboundPongPacket -> if (cursor?.pong(msg.id) == true) return
             is ServerboundMovePlayerPacket -> if (msg.hasRotation()) {
                 runCatching { cursor?.look(msg.getYRot(0f), msg.getXRot(0f)) }
                     .onFailure { abyss.logger.w("Overlay look failed for ${player.name}: $it") }

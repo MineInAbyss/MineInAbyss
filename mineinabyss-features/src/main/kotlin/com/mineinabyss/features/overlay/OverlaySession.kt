@@ -39,7 +39,7 @@ class OverlaySession(
     val fallDistance: Float,
 ) {
     internal val nearby = NearbyEntities(player, camera, view, mirrorView)
-    internal val cursor = OverlayCursor(player, view, onMove = ::onMouseMove)
+    internal val cursor = OverlayCursor(player, view, onMove = ::onMouseMove, onEscape = { abyss.launch { if (isOpen()) close() } })
     var elements: List<PlaneElement> = emptyList()
         private set
     var mirror: List<PlaneElement> = emptyList()
