@@ -134,4 +134,9 @@ class OverlayCursor(
     fun ticked() = probe.ticked()
 
     fun respawn() = probe.respawn()
+
+    /** The advancement screen has its own redirect, a probe must not take it for the pause menu */
+    fun openedAdvancements() {
+        lastMove = System.currentTimeMillis()
+    }
 }

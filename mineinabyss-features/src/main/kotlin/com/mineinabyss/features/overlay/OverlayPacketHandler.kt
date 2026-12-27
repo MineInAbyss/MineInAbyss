@@ -46,6 +46,7 @@ class OverlayPacketHandler(private val player: Player) : ChannelDuplexHandler() 
                 cursor?.respawn()
                 return
             }
+            is ServerboundSeenAdvancementsPacket -> if (msg.action == ServerboundSeenAdvancementsPacket.Action.OPENED_TAB) cursor?.openedAdvancements()
             is ServerboundClientTickEndPacket -> cursor?.ticked()
             is ServerboundPongPacket -> if (cursor?.pong(msg.id) == true) return
             is ServerboundMovePlayerPacket -> if (msg.hasRotation()) {

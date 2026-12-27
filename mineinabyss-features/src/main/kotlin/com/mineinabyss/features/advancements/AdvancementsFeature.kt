@@ -26,25 +26,37 @@ import com.mineinabyss.idofront.commands.brigadier.suggests
 import com.mineinabyss.idofront.datastore.setupDataStore
 import com.mineinabyss.idofront.features.DICommandContext
 import com.mineinabyss.idofront.features.get
+import com.mineinabyss.idofront.features.listeners
 import com.mineinabyss.idofront.features.mainCommand
+import com.mineinabyss.idofront.features.plugin
 import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
+import org.bukkit.plugin.java.JavaPlugin
 
 val AdvancementsFeature = module("advancements") {
     require(get<AbyssFeatureConfig>().advancements.enabled) { "Advancements feature is disabled" }
     val yaml = Yaml(configuration = YamlConfiguration(strictMode = true, polymorphismStyle = PolymorphismStyle.Property))
     generatedConfig("advancements.yml", yaml, AdvancementsConfig())
     generatedConfig("advancementMap.yml", yaml, AdvancementMapConfig())
+
     single { GoalCache() }
     val repository by single { GoalRepository(get<AdvancementsConfig>().advancements.map { it.toGoal() }, get(), AdvancementStore) }
     val manager by single { new(::AdvancementManager) }
     single { new(::AdvancementMapMenu) }
     singleModule(OverlayFeature)
+    val vanilla = VanillaAdvancements()
+    val screenRedirect = AdvancementScreenRedirect(plugin as JavaPlugin, get())
 
     Idofront.setupDataStore(AdvancementStore)
     repository.onComplete = manager::onComplete
     trackGoals(repository, get<AdvancementsConfig>().itemCategories, manager::startUnlocked)
-    addCloseable { Overlays.closeAll { it is AdvancementMapMenu.Screen } }
+    listeners(vanilla, screenRedirect)
+    vanilla.register()
+    screenRedirect.register()
+    addCloseable {
+        screenRedirect.unregister()
+        Overlays.closeAll { it is AdvancementMapMenu.Screen }
+    }
 }.mainCommand {
     "advancement" {
         fun advancementArg() = Args.greedyString()

@@ -35,6 +35,9 @@ private const val BRACE_INSET = 0.3
 /** The core shaders only reproject overlay content while the camera x/z sit on this grid, keep MIA_GRID in sync */
 private const val FOV_GRID = 64.0
 
+/** The camera's height sits on this grid, half a step above it tells the shaders that the advancement key may be held, keep MIA_HEIGHT_GRID in sync */
+internal const val HEIGHT_GRID = 4096.0
+
 /** Entity rotations reach the client floored to this step (Mth.packDegrees), so the camera only matches the layout on angles that sit on it */
 internal const val PACKET_ANGLE = 360f / 256f
 
@@ -90,6 +93,7 @@ private fun snapToFovGrid(v: Double) = (floor(v * FOV_GRID) + 0.5) / FOV_GRID
 
 private fun snappedToFovGrid(eye: Location) = eye.clone().apply {
     x = snapToFovGrid(x)
+    y = round(y * HEIGHT_GRID) / HEIGHT_GRID
     z = snapToFovGrid(z)
 }
 
