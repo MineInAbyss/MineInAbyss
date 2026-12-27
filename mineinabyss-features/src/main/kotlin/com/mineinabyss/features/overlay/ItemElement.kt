@@ -15,11 +15,15 @@ import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 
-/** An item as tall as its placement */
+/**
+ * An item as tall as its placement
+ * @property light Light level it is shown in, from 0 to 15
+ */
 class ItemElement(
     id: String,
     private val item: ItemStack,
     placement: Placement,
+    private val light: Int = 15,
     override val tooltip: (() -> List<Component>)? = null,
 ) : RetainedElement<ItemDisplay>("item:$id", placement) {
     override fun create(at: Location, player: Player, configure: ItemDisplay.() -> Unit) = at.spawn<ItemDisplay> {
@@ -32,7 +36,7 @@ class ItemElement(
 
     override fun redraw(display: ItemDisplay) {
         display.setItemStack(item)
-        display.brightness = Display.Brightness(15, 15)
+        display.brightness = Display.Brightness(light, light)
     }
 
     override fun transformation(at: Vector3f, size: Vector2f, eye: Float): Transformation {

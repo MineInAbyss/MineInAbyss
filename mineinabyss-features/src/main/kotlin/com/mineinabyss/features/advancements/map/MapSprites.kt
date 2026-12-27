@@ -30,6 +30,11 @@ private const val SCROLL_BAR_X = 0.955
 /** Keeps the scroll bar between the corner art of the page */
 private const val SCROLL_BAR_MARGIN = 0.23
 
+private const val DEPTH_X = -0.015
+private val DEPTH_WIDTH = 58 * PIXEL / LAYOUT.aspect
+private const val DEPTH_HEIGHT = 26 * PIXEL
+private const val DASH_HEIGHT = 6 * PIXEL
+
 /** Tilted items reach up to 0.05 out of their depth */
 private const val ICON_DEPTH = 2.02
 private const val FRAME_DEPTH = 2.08
@@ -38,18 +43,28 @@ private const val FAINT_DEPTH = 2.12
 
 private val FAINT = TextColor.color(0x5c5866)
 private val LOCKED_TINT = TextColor.color(0x7a7a7a)
+private val IN_PROGRESS_TINT = TextColor.color(0xb8b8b8)
+private const val UNEARNED_LIGHT = 10
 
 private val NodeFrame.size
     get() = PIXEL * when (this) {
         NodeFrame.TANGENT -> 68
         NodeFrame.BASE -> 96
+        NodeFrame.SKILL, NodeFrame.SPECIAL -> 112
         NodeFrame.MILESTONE -> 128
     }
 private val NodeFrame.iconSize
     get() = PIXEL * when (this) {
         NodeFrame.MILESTONE -> 64
-        NodeFrame.TANGENT -> 32
-        NodeFrame.BASE -> 48
+        NodeFrame.SKILL, NodeFrame.TANGENT -> 32
+        else -> 48
+    }
+
+private val NodeFrame.questionSize
+    get() = PIXEL * when (this) {
+        NodeFrame.TANGENT -> 56
+        NodeFrame.MILESTONE -> 92
+        else -> 80
     }
 
 private fun square(at: Point, size: Double, depth: Double) = Placement(at.x, at.y, size / LAYOUT.aspect, size, depth)
@@ -70,22 +85,43 @@ private fun lineArt(at: Placement): Emote {
 private fun artOf(frame: NodeFrame, state: NodeState) =
     "advancement_${frame.name.lowercase()}" + if (state == NodeState.COMPLETED) "_completed" else ""
 
+private fun tintOf(state: NodeState) = when (state) {
+    NodeState.LOCKED -> LOCKED_TINT
+    NodeState.IN_PROGRESS -> IN_PROGRESS_TINT
+    NodeState.COMPLETED -> null
+}
+
 internal class NodeSprite(
     id: String,
     at: Point,
     item: ShorthandItemStack?,
     frame: NodeFrame,
     state: NodeState,
+    concealed: Boolean = false,
     override val tooltip: () -> List<Component>,
     override val onClick: (() -> Unit)?,
-) : SpriteElement(id, Emotes.get(artOf(frame, state)), square(at, frame.size, FRAME_DEPTH), LOCKED_TINT.takeIf { state == NodeState.LOCKED }) {
-    private val icon = item?.toItemStackOrNull()?.let { ItemElement(id, it, square(at, frame.iconSize, ICON_DEPTH)) }
+) : SpriteElement(
+    id,
+    Emotes.get(if (concealed) "advancement_questionmark" else artOf(frame, state)),
+    square(at, if (concealed) frame.questionSize else frame.size, FRAME_DEPTH),
+    if (concealed) null else tintOf(state),
+) {
+    private val icon = item?.takeUnless { concealed }?.toItemStackOrNull()?.let {
+        ItemElement(id, it, square(at, frame.iconSize, ICON_DEPTH), if (state == NodeState.COMPLETED) 15 else UNEARNED_LIGHT)
+    }
     val elements = listOfNotNull(this, icon)
 
     override fun hover(on: Boolean) {
         super.hover(on)
         icon?.hover(on)
     }
+}
+
+internal fun depthMarks(pageId: String, page: MapPage) = page.depths.entries.flatMapIndexed { i, (depth, y) ->
+    listOf(
+        SpriteElement("$pageId:depth:$depth", Emotes.get("advancement_depth_$depth"), Placement(DEPTH_X, y, DEPTH_WIDTH, DEPTH_HEIGHT, FAINT_DEPTH)),
+        SpriteElement("$pageId:dash:$depth", Emotes.get("advancement_dash_${i % 2}"), Placement(DEPTH_X, y + DEPTH_HEIGHT * 0.7, DEPTH_WIDTH, DASH_HEIGHT, FAINT_DEPTH)),
+    )
 }
 
 internal fun lines(pageId: String, page: MapPage, shown: Set<String>, states: Map<String, NodeState>) = page.lines.flatMapIndexed { i, line ->

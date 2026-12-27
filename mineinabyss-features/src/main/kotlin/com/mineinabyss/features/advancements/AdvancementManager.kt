@@ -4,8 +4,6 @@ import com.mineinabyss.features.goals.ConditionProgress
 import com.mineinabyss.features.goals.Goal
 import com.mineinabyss.features.goals.repository.GoalRepository
 import com.mineinabyss.idofront.messaging.success
-import org.bukkit.Bukkit
-import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 
 enum class NodeState { LOCKED, IN_PROGRESS, COMPLETED }
@@ -13,6 +11,7 @@ enum class NodeState { LOCKED, IN_PROGRESS, COMPLETED }
 class AdvancementManager(
     private val config: AdvancementsConfig,
     private val repository: GoalRepository,
+    private val vanilla: VanillaAdvancements,
 ) {
     fun startUnlocked(player: Player) {
         val completed = completedIds(player)
@@ -24,26 +23,14 @@ class AdvancementManager(
     fun onComplete(player: Player, goal: Goal) {
         player.success("Advancement unlocked: ${goal.name}")
         startUnlocked(player)
-        vanillaOf(goal.id)?.let { player.getAdvancementProgress(it).awardCriteria(criterionOf(goal.id)) }
-    }
-
-    // miav is an arbitrary name I picked for the advancement namespace (short for mineInAchievement), less annoying to write than "mineinabyss:" everytime
-    private fun vanillaOf(id: String) = Bukkit.getAdvancement(NamespacedKey("miav", id))
-
-    // criterion name is the advancement json's last path segment ("mia/id" -> "id"),
-    // not the full goal id, since datapack folders can nest deeper than the criterion name does
-    private fun criterionOf(id: String) = id.substringAfterLast("/")
-
-    private fun revokeVanilla(player: Player, id: String) {
-        val advancement = vanillaOf(id) ?: return
-        player.getAdvancementProgress(advancement).revokeCriteria(criterionOf(id))
+        vanilla.award(player, goal.id)
     }
 
     fun complete(player: Player, advancement: Advancement) = repository.forceComplete(player, advancement.toGoal())
 
     fun reset(player: Player, advancement: Advancement) {
         repository.resetGoal(player, advancement.toGoal())
-        revokeVanilla(player, advancement.id)
+        vanilla.revoke(player, advancement.id)
         repository.seedCurrentRegions(player)
     }
 
@@ -55,7 +42,7 @@ class AdvancementManager(
         config.advancements
             .filter { advancement.id in it.requires && it.id !in completed }
             .forEach { repository.removeGoal(player, it.toGoal()) }
-        revokeVanilla(player, advancement.id)
+        vanilla.revoke(player, advancement.id)
     }
 
     fun requiresOf(id: String) = config.byId(id)?.requires.orEmpty()

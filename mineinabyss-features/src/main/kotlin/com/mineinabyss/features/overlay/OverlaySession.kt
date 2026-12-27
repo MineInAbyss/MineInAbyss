@@ -178,7 +178,7 @@ class OverlaySession(
     private fun place(old: List<PlaneElement>, new: List<PlaneElement>, view: PlaneView) = old.toMutableList().also { spare ->
         new.forEach { element ->
             // Adopting from itself would drop its own display
-            if (spare.remove(element)) return@forEach
+            if (spare.remove(element) || lingering.remove(element)) return@forEach
             spare.firstOrNull { it.key == element.key && element.adopt(it, view) }?.let(spare::remove) ?: element.spawn(player, view)
         }
     }
