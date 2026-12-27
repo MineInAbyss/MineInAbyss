@@ -15,10 +15,9 @@ class GameplayPage(style: GuideStyle, images: GuideImages, content: GuideContent
     private fun article(article: Article): OverlayPage {
         val effect = article.image?.let(GuideAssets::effect)
         return OverlayPage(article.id, effect = { effect }) { ctx ->
-            val blocks = listOf(heading("$title${article.title}"), body(article.body)) + buttons(ctx, article.buttons)
-            val text = scrolled(ctx, l.top) { column(l.leftX, it, l.leftW, blocks) }
+            val text = column(l.leftX, l.top, l.leftW, listOf(heading("$title${article.title}"), body(article.body)) + buttons(ctx, article.buttons))
             val summary = article.summary.map { (k, v) -> "$title<b>$k</b><${c.summary}>: $v" }
-            chrome(ctx, Tab.GAMEPLAY) + text + column(l.rightX, belowImage(article.image), l.rightW, body(summary))
+            chrome(ctx, Tab.GAMEPLAY) + scrolled(ctx, text) + column(l.rightX, belowImage(article.image), l.rightW, body(summary))
         }
     }
 }

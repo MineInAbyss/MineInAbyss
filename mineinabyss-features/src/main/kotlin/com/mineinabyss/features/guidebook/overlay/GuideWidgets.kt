@@ -118,16 +118,13 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
 
     protected fun belowImage(image: String?) = l.top + (image?.let(images::height)?.plus(l.imageGap) ?: 0.0)
 
-    /** Lays the content out at the scrolled top, and the page shader clips text to the clip rows */
-    protected fun scrolled(ctx: OverlayBook.Screen, top: Double, build: (top: Double) -> List<OverlayElement>): List<OverlayElement> {
+    /** All of the content is shown at once, since the page shader hides what is outside the clip rows */
+    protected fun scrolled(ctx: OverlayBook.Screen, elements: List<OverlayElement>): List<OverlayElement> {
         val state = ctx.state
-        val all = build(top)
-        val contentBottom = all.maxOfOrNull { it.bottom } ?: top
         val visibleBottom = l.clipBottom - l.scrollMargin
-        state.maxScroll = (contentBottom - visibleBottom).coerceIn(0.0, GuideAssets.MAX_SCROLL)
-        state.scroll = state.scroll.coerceIn(0.0, state.maxScroll)
-        val shifted = if (state.scroll > 0.0) build(top - state.scroll) else all
-        return shifted.filter { it.bottom > l.clipTop && it.y < l.clipBottom }.map { it.clipTo(clip) }
+        state.maxScroll = (elements.maxOf { it.bottom } - visibleBottom).coerceIn(0.0, GuideAssets.MAX_SCROLL)
+        if (state.scroll.target > state.maxScroll) state.scroll.jumpTo(state.maxScroll)
+        return elements.map { it.follow(state.scroll, window = clip) }
     }
 
     /** PlaceholderAPI runs on the template first, so values a player controls never reach it */

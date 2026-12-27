@@ -1,7 +1,10 @@
 package com.mineinabyss.features.guidebook.overlay
 
+import com.mineinabyss.features.overlay.Glide
 import com.mineinabyss.features.overlay.PlaneElement
 import net.kyori.adventure.key.Key
+
+private const val SCROLL_TICKS = 4
 
 class BookState(var figureTurn: Float) {
     var bestiaryLayer: String? = null
@@ -11,7 +14,7 @@ class BookState(var figureTurn: Float) {
     var selectedLocation: String? = null
     var selectedMob: String? = null
     var commandCategory: String? = null
-    var scroll = 0.0
+    val scroll = Glide(SCROLL_TICKS)
     var maxScroll = 0.0
     var figureGrabbed = false
     val reveals = mutableListOf<Reveal>()

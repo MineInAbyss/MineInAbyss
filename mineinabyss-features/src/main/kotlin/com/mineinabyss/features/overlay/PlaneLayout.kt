@@ -59,6 +59,8 @@ data class Box(val x: Double, val y: Double, val w: Double, val h: Double) {
         return Box(left, top, minOf(x + w, other.x + other.w) - left, minOf(y + h, other.y + other.h) - top)
     }
 
+    fun clippedTo(window: Box?) = window?.let(::within) ?: this
+
     fun distanceSq(cx: Float, cy: Float, aspect: Double) = ((cx - x - w / 2) * aspect).pow(2) + (cy - y - h / 2).pow(2)
 }
 

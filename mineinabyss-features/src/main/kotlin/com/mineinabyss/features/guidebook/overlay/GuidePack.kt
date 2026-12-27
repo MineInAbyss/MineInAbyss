@@ -73,8 +73,8 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
         putJsonArray("passes") {
             scan()
             if (map) fogScan()
-            blur(MAIN, "swap", 1.0, 0.0)
-            blur("swap", "blurred", 0.0, 1.0)
+            blur()
+            fill()
             page(image)
             if (map) map()
             pass("minecraft:post/blit", listOf(target("In", if (map) "blurred" else "swap")), MAIN, "BlitConfig", "ColorModulate" to listOf(1.0, 1.0, 1.0, 1.0))
@@ -108,13 +108,20 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
         "FogDepthSpan" to GuideMap.Fog.DEPTH_SPAN,
     )
 
-    private fun JsonArrayBuilder.blur(from: String, to: String, x: Double, y: Double) = pass(
-        "mineinabyss:post/guidebook_blur", listOf(target("In", from, bilinear = true), depth(), target("Scroll", "scroll")), to, "BlurConfig",
-        "BlurDir" to listOf(x, y),
+    private fun JsonArrayBuilder.blur() = pass(
+        "mineinabyss:post/guidebook_blur", listOf(target("In", MAIN, bilinear = true), depth(), target("Scroll", "scroll")), "swap", "BlurConfig",
+        "BlurDir" to listOf(1.0, 0.0),
         "Radius" to GuideAssets.BLUR_RADIUS,
         "Near" to GuideAssets.CAMERA_NEAR,
         "Cutoff" to GuideAssets.SHADER_CUTOFF,
         "ContentNear" to GuideAssets.CONTENT_NEAR,
+    )
+
+    private fun JsonArrayBuilder.fill() = pass(
+        "mineinabyss:post/guidebook_fill", listOf(target("In", "swap"), target("Main", MAIN), depth(), target("Scroll", "scroll")), "blurred", "FillConfig",
+        "Radius" to GuideAssets.BLUR_RADIUS,
+        "Near" to GuideAssets.CAMERA_NEAR,
+        "Cutoff" to GuideAssets.SHADER_CUTOFF,
     )
 
     private fun JsonArrayBuilder.page(image: GuideImage?) {

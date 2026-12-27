@@ -77,10 +77,8 @@ class LocationsPage(style: GuideStyle, images: GuideImages, content: GuideConten
             ctx.refresh()
         }
         val details = listOf(heading("$title${entry.name}"), body(entry.description.ifEmpty { layers.noDescription }), mark)
-        return scrolled(ctx, l.top) { top ->
-            val slotImage = if (entry.image == null) image(l.rightX, top, l.rightW, Emotes.get(GuideAssets.IMAGE_LAYER)) else null
-            listOfNotNull(slotImage) + column(l.rightX, top + slotHeight + l.imageGap, l.rightW, details)
-        }
+        val slotImage = if (entry.image == null) image(l.rightX, l.top, l.rightW, Emotes.get(GuideAssets.IMAGE_LAYER)) else null
+        return scrolled(ctx, listOfNotNull(slotImage) + column(l.rightX, l.top + slotHeight + l.imageGap, l.rightW, details))
     }
 
     private fun locationEffect(state: BookState): Key =
