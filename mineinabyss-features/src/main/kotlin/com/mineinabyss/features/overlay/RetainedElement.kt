@@ -1,5 +1,9 @@
 package com.mineinabyss.features.overlay
 
+import com.github.shynixn.mccoroutine.bukkit.launch
+import com.github.shynixn.mccoroutine.bukkit.ticks
+import com.mineinabyss.features.abyss
+import kotlinx.coroutines.delay
 import org.bukkit.Location
 import org.bukkit.entity.Display
 import org.bukkit.entity.Player
@@ -48,6 +52,9 @@ abstract class RetainedElement<D : Display>(
     private var display: D? = null
     private var view: PlaneView? = null
 
+    /** The client shows a new display at its last transformation, so one that joins a glide waits a tick before it moves on */
+    private var joining = false
+
     protected abstract fun create(at: Location, player: Player, configure: D.() -> Unit): D
 
     /** Shows this element in the display of the one it replaces */
@@ -59,14 +66,14 @@ abstract class RetainedElement<D : Display>(
      */
     protected abstract fun transformation(at: Vector3f, size: Vector2f, eye: Float): Transformation
 
-    private fun transformation(view: PlaneView): Transformation {
+    private fun transformation(view: PlaneView, scroll: Double = glide?.target ?: 0.0): Transformation {
         val zoom = view.fit * placement.depth / PlaneLayout.PLANE_DISTANCE
         val pageW = view.layout.pageWidthBlocks * zoom
         val pageH = view.layout.pageHeightBlocks * zoom
         return transformation(
             Vector3f(
                 ((placement.x - 0.5) * pageW).toFloat(),
-                ((0.5 - placement.y + (glide?.target ?: 0.0)) * pageH).toFloat(),
+                ((0.5 - placement.y + scroll) * pageH).toFloat(),
                 ((PlaneLayout.PLANE_DISTANCE - placement.depth) * view.fit).toFloat(),
             ),
             Vector2f((width * pageW * growth).toFloat(), (height * pageH * growth).toFloat()),
@@ -83,14 +90,23 @@ abstract class RetainedElement<D : Display>(
     override fun onGlide() = transform()
 
     private fun transform(ticks: Int = glide.changeTicks) {
-        display?.moveTo(transformation(view ?: return), ticks)
+        val view = view ?: return
+        if (joining) display?.moveTo(transformation(view, glide?.next ?: 0.0), 0) else display?.moveTo(transformation(view), ticks)
     }
 
     override fun spawn(player: Player, view: PlaneView) {
         this.view = view
         display = create(view.at(0.5, 0.5).apply { direction = view.eye.direction.multiply(-1) }, player) {
             billboard = Display.Billboard.FIXED
-            transformation = transformation(view)
+            transformation = transformation(view, glide?.next ?: 0.0)
+        }
+        if ((glide?.remaining ?: 0) == 0) return
+
+        joining = true
+        abyss.launch {
+            delay(1.ticks)
+            joining = false
+            transform()
         }
     }
 
