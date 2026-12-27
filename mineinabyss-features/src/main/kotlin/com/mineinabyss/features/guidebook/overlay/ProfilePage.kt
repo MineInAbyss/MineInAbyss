@@ -66,9 +66,8 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
         val figureW = x + w - figureX
         val buttons = bottomGrid(figureX, figureW, buttons(ctx, appearance.buttons, values))
         val figureBottom = contentBottom(buttons)
-        val hint = content.profile.run { if (ctx.state.figureGrabbed) figureGrabbedHint else figureHint }
         val figureTop = l.profileTop + l.figureHeadroom
-        val figure = MannequinElement(figureX, figureTop, figureW, figureBottom - figureTop, player, ctx.state.figureTurn, label = hint) {
+        val figure = MannequinElement(figureX, figureTop, figureW, figureBottom - figureTop, player, ctx.state.figureTurn) {
             ctx.state.figureGrabbed = !ctx.state.figureGrabbed
             ctx.refresh()
         }

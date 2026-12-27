@@ -4,7 +4,7 @@ import com.github.shynixn.mccoroutine.bukkit.launch
 import com.github.shynixn.mccoroutine.bukkit.ticks
 import com.mineinabyss.features.abyss
 import com.mineinabyss.features.helpers.freeze
-import com.mineinabyss.features.helpers.hidePotionEffects
+import com.mineinabyss.features.helpers.hideSelf
 import com.mineinabyss.features.helpers.viewThrough
 import com.mineinabyss.idofront.nms.aliases.toNMS
 import com.mineinabyss.idofront.textcomponents.miniMsg
@@ -77,7 +77,7 @@ class OverlaySession(
     fun show() {
         clearView()
         player.viewThrough(camera)
-        player.hidePotionEffects()
+        player.hideSelf()
         // A frozen player's own camera zooms in from the zero movement speed, the stand's camera does not
         player.freeze(Overlays.heldKey)
         camera.addPassenger(player)

@@ -24,12 +24,17 @@ import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Entity
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
+import kotlin.experimental.or
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.toJavaDuration
 
 // Hotbar and offhand slots of the player's own inventory menu
 internal val HAND_SLOTS = 36..45
+
+// Entity keeps both of these protected
+private const val SHARED_FLAGS_ID = 0
+private const val INVISIBLE_FLAG: Byte = 0x20
 
 // F5 cannot be blocked, at zero distance both third person views render from the eye
 fun LivingEntity.zeroCameraDistance() {
@@ -61,22 +66,30 @@ fun Player.viewThrough(entity: Entity) {
     hideHands()
 }
 
-/** The client also draws the icons, screen tints and particles of its own effects through a foreign camera */
-fun Player.hidePotionEffects() = toNMS().run {
+/** The client also draws its empty hand and the icons, screen tints and particles of its own effects through a foreign camera */
+fun Player.hideSelf() = toNMS().run {
     activeEffects.forEach { connection.send(ClientboundRemoveMobEffectPacket(id, it.effect)) }
-    connection.send(effectParticles().withoutParticles())
+    connection.send(visibleData().hidden())
 }
 
-fun Player.showPotionEffects() = toNMS().run {
+fun Player.showSelf() = toNMS().run {
     activeEffects.forEach { connection.send(ClientboundUpdateMobEffectPacket(id, it, false)) }
-    connection.send(effectParticles())
+    connection.send(visibleData())
 }
 
-private fun ServerPlayer.effectParticles() =
-    ClientboundSetEntityDataPacket(id, entityData.nonDefaultValues.orEmpty().filter { it.serializer() === EntityDataSerializers.PARTICLES })
+private fun ServerPlayer.visibleData(): ClientboundSetEntityDataPacket {
+    val values = entityData.nonDefaultValues.orEmpty()
+    val flags = values.find { it.id == SHARED_FLAGS_ID } ?: SynchedEntityData.DataValue(SHARED_FLAGS_ID, EntityDataSerializers.BYTE, 0)
+    return ClientboundSetEntityDataPacket(id, values.filter { it.serializer() === EntityDataSerializers.PARTICLES } + flags)
+}
 
-fun ClientboundSetEntityDataPacket.withoutParticles() = ClientboundSetEntityDataPacket(id, packedItems.map {
-    if (it.serializer() === EntityDataSerializers.PARTICLES) SynchedEntityData.DataValue(it.id, EntityDataSerializers.PARTICLES, emptyList()) else it
+/** Dropping an item empties the hand before the server hears of it, only an invisible player has no arm then */
+fun ClientboundSetEntityDataPacket.hidden() = ClientboundSetEntityDataPacket(id, packedItems.map {
+    when {
+        it.id == SHARED_FLAGS_ID -> SynchedEntityData.DataValue(it.id, EntityDataSerializers.BYTE, (it.value() as Byte) or INVISIBLE_FLAG)
+        it.serializer() === EntityDataSerializers.PARTICLES -> SynchedEntityData.DataValue(it.id, EntityDataSerializers.PARTICLES, emptyList())
+        else -> it
+    }
 })
 
 fun Player.resetCamera() = toNMS().run { connection.send(ClientboundSetCameraPacket(this)) }

@@ -17,8 +17,6 @@ class ProfileConfig(
     val appearance: Appearance = Appearance(),
     val settings: Settings = Settings(),
     val commands: Commands = Commands(),
-    val figureHint: String = "Click and move to turn, scroll to spin",
-    val figureGrabbedHint: String = "Click to let go",
     val noRank: String = "Delver",
     val patreon: String = ":patreon: <#f96854>Patreon",
     val noWhistle: String = "none",

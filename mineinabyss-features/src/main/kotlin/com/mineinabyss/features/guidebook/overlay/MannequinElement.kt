@@ -20,7 +20,6 @@ class MannequinElement(
     override val height: Double,
     private val player: Player,
     private val turn: Float,
-    override val label: String? = null,
     override val onClick: () -> Unit,
 ) : PlaneElement {
     override val key = "mannequin:${player.uniqueId}"
