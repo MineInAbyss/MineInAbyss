@@ -1,14 +1,23 @@
 package com.mineinabyss.features.overlay
 
+import io.papermc.paper.adventure.PaperAdventure
+import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
+import net.minecraft.network.chat.Style
+import java.util.Optional
 
 object MinecraftFont {
     const val LINE_HEIGHT = 10
+    const val ASCENT = 7
+
     /** Keeps the client from wrapping a line again after [wrap] did */
     const val WRAP_SLACK = 8
     const val SPACE_WIDTH = 4
     private const val DEFAULT_WIDTH = 6
+
+    /** What the game puts in the text of a component for a head or sprite */
+    private const val OBJECT = '\uFFFC'
 
     /** Head and sprite components render as an 8 px glyph plus the 1 px gap */
     private const val OBJECT_WIDTH = 9
@@ -17,7 +26,7 @@ object MinecraftFont {
     private val widths = mapOf(
         ' ' to SPACE_WIDTH, '!' to 2, '"' to 4, '\'' to 2, '(' to 4, ')' to 4, '*' to 4, ',' to 2, '.' to 2, ':' to 2, ';' to 2,
         '<' to 5, '>' to 5, '@' to 7, 'I' to 4, '[' to 4, ']' to 4, '`' to 3, 'f' to 5, 'i' to 2, 'k' to 5, 'l' to 3, 't' to 4,
-        '{' to 4, '|' to 2, '}' to 4, '~' to 7, '★' to 8, '☐' to 10, '☑' to 10,
+        '{' to 4, '|' to 2, '}' to 4, '~' to 7, '★' to 8, '☐' to 10, '☑' to 10, OBJECT to OBJECT_WIDTH,
     )
 
     private val tag = Regex("""(?<!\\)<[^>]+>""")
@@ -58,6 +67,16 @@ object MinecraftFont {
             start = match.range.last + 1
         }
         return total + chunkWidth(line.substring(start), bold)
+    }
+
+    /** Translations are measured in the server's language */
+    fun width(line: Component): Int {
+        var width = 0
+        PaperAdventure.asVanilla(line).visit({ style, text ->
+            width += chunkWidth(text, style.isBold)
+            Optional.empty<Unit>()
+        }, Style.EMPTY)
+        return width
     }
 
     private fun chunkWidth(chunk: String, bold: Boolean) = width(chunk) + if (bold) glyphs(chunk) else 0

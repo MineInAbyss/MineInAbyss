@@ -1,18 +1,30 @@
 package com.mineinabyss.features.guidebook.overlay
 
+import com.mineinabyss.features.abyss
 import com.mineinabyss.features.guidebook.config.GuideContent
 import com.mineinabyss.features.guidebook.config.GuideLayer
 import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.guidebook.config.MobEntry
 import com.mineinabyss.features.guidebook.config.Tab
 import com.mineinabyss.features.helpers.layer
+import com.mineinabyss.features.overlay.Box
+import com.mineinabyss.features.overlay.HoverArea
 import com.mineinabyss.features.overlay.MinecraftFont
 import com.mineinabyss.features.overlay.OverlayElement
 import com.mineinabyss.features.overlay.PlaneElement
+import com.mineinabyss.features.overlay.TextBlock
+import com.mineinabyss.features.overlay.tooltipFor
+import com.mineinabyss.geary.papermc.toGeary
+import com.mineinabyss.geary.papermc.tracking.items.ItemTracking
+import com.mineinabyss.geary.prefabs.PrefabKey
 import com.mineinabyss.idofront.textcomponents.miniMsg
 import net.kyori.adventure.key.Key
+import net.kyori.adventure.text.Component
+import org.bukkit.entity.Player
 
 class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent) : GuideWidgets(style, images, content) {
+    private val failedDrops = mutableSetOf<String>()
+
     val page = OverlayPage("bestiary", effect = ::bestiaryEffect, selected = { it.selectedMob != null }) { ctx ->
         val state = ctx.state
         val selected = state.bestiaryLayer
@@ -41,7 +53,7 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
         val hidden = ctx.state.hiddenHostilities
         val filters = content.bestiary.hostilities.map { (id, name) ->
             val box = if (id in hidden) t.unchecked else t.checked
-            small("$box $name", name) {
+            small("$box $name") {
                 if (!hidden.remove(id)) hidden.add(id)
                 ctx.refresh()
             }
@@ -73,22 +85,40 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
         )
     }
 
-    /** A card is a post effect covering the whole right page */
     private fun mobDetail(ctx: OverlayBook.Screen, mob: MobEntry): List<PlaneElement> {
-        if (mob.card != null) return emptyList()
+        if (mob.card != null) return cardDrops(ctx, mob)
         val b = content.bestiary
         val located = mob.layers.joinToString(", ") { content.layer(it).colored }
         val stars = "<${c.danger}>${b.star.repeat(mob.danger)}<${c.starEmpty}>${b.star.repeat(b.maxDanger - mob.danger)}"
-        val drops = mob.drops.joinToString(" ") { key -> GuideAssets.drop(key)?.let { ":${it.id}:" } ?: key.substringAfter(':').replace('_', ' ') }
+        val drops = mob.drops.mapIndexed { i, key ->
+            val item = dropItem(ctx.player, key)
+            if (item != null) TextBlock(emptyList(), s.body, item = item, tooltip = { item.tooltipFor(ctx.player) })
+            else body(dropName(key) + if (i < mob.drops.lastIndex) "," else "")
+        }
         val blocks = listOf(
             heading(mob.colored),
             small("$title${b.located} $ink$located"),
             small("$title${b.danger} $stars   <${c.danger}>${b.healthIcon} $ink${mob.health}"),
-            body("$title${b.drops} $drops"),
+            TextBlock(emptyList(), s.body, row = listOf(body("$title${b.drops}")) + drops),
             body(mob.behaviour),
         ) + buttons(ctx, mob.buttons)
         return scrolled(ctx, column(l.rightX, belowImage(mob.image), l.rightW, blocks))
     }
+
+    private fun cardDrops(ctx: OverlayBook.Screen, mob: MobEntry) = mob.drops.mapIndexed { i, key ->
+        val slot = l.card.dropSlot
+        HoverArea("drop:$key", Box(slot.x + i * slot.w, slot.y, slot.w, slot.h)) { dropTooltip(ctx.player, key) }
+    }
+
+    private fun dropName(key: String) = key.substringAfter(':').replace('_', ' ')
+
+    private fun dropTooltip(player: Player, key: String) =
+        dropItem(player, key)?.tooltipFor(player) ?: listOf(Component.text(dropName(key).replaceFirstChar(Char::uppercase)))
+
+    private fun dropItem(player: Player, key: String) =
+        runCatching { player.world.toGeary().getAddon(ItemTracking).createItem(PrefabKey.of(key)) }
+            .onFailure { if (failedDrops.add(key)) abyss.logger.w("Guidebook drop $key failed to turn into an item: $it") }
+            .getOrNull()
 
     private fun bestiaryEffect(state: BookState): Key? = state.selectedMob?.let(content::mob)?.run { card ?: image }?.let(GuideAssets::effect)
 }

@@ -1,5 +1,6 @@
 package com.mineinabyss.features.overlay
 
+import com.mineinabyss.idofront.textcomponents.miniMsg
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Color
@@ -16,7 +17,10 @@ interface PlaneElement {
     val y: Double
     val width: Double
     val height: Double
+
+    /** A tooltip of one line */
     val label: String? get() = null
+    val tooltip: (() -> List<Component>)? get() = label?.let { { listOf(it.miniMsg()) } }
     val onClick: (() -> Unit)? get() = null
     val clickable get() = onClick != null
     val hitBox get() = Box(x, y, width, height)
@@ -29,6 +33,15 @@ interface PlaneElement {
     fun adopt(old: PlaneElement, view: PlaneView): Boolean
     fun hover(on: Boolean) {}
     fun remove()
+
+    /**
+     * Moves the element up with the glide from now on
+     * @param window Part of the page the shader shows it in, the hit box ends there
+     */
+    fun follow(glide: Glide, window: Box) {}
+
+    /** Called when the glide got a new target */
+    fun onGlide() {}
 }
 
 /** @property scaleWithDepth Grows the text with its depth so it keeps its on-screen size */
@@ -50,8 +63,10 @@ class OverlayElement(
     val background: Color = TRANSPARENT,
     hit: Box? = null,
     id: String? = null,
+    tooltip: (() -> List<Component>)? = null,
     override val onClick: (() -> Unit)? = null,
 ) : PlaneElement {
+    override val tooltip = tooltip ?: super.tooltip
     private val area = hit ?: super.hitBox
     override val hitBox get() = area.copy(x = area.x + scrollX * scrolled, y = area.y + scrollY * scrolled).clippedTo(window)
     override val key = id?.let { "text:$it" } ?: "text:${PlainTextComponentSerializer.plainText().serialize(text)}:$scale:$alignment:$lineWidth:${background.asARGB()}:$label"
@@ -69,15 +84,16 @@ class OverlayElement(
     private fun origin(view: PlaneView) =
         view.at(x + visualW / 2, y + height + view.layout.glyphRow(ascent, glyphHeight, scale), depth)
 
-    /**
-     * @param dx Page widths the element moves by per unit of the glide, [dy] page heights
-     * @param window Part of the page the shader shows this element in, the hit box ends there
-     */
-    fun follow(glide: Glide, dx: Double = 0.0, dy: Double = -1.0, window: Box? = null) = apply {
+    override fun follow(glide: Glide, window: Box) {
+        slide(glide, 0.0, -1.0)
+        this.window = window
+    }
+
+    /** @param dx Page widths the element moves by per unit of the glide, [dy] page heights */
+    fun slide(glide: Glide, dx: Double, dy: Double) = apply {
         this.glide = glide
         scrollX = dx
         scrollY = dy
-        this.window = window
     }
 
     private fun transformation(view: PlaneView): Transformation {
@@ -94,8 +110,7 @@ class OverlayElement(
         display?.moveTo(transformation(view ?: return), ticks)
     }
 
-    /** To be called after the glide it follows got a new target */
-    fun scroll() = transform()
+    override fun onGlide() = transform()
 
     override fun adopt(old: PlaneElement, view: PlaneView): Boolean {
         val previous = old as? OverlayElement ?: return false

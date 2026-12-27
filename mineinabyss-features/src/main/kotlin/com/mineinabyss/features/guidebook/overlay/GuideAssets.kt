@@ -1,6 +1,7 @@
 package com.mineinabyss.features.guidebook.overlay
 
 import com.mineinabyss.features.guidebook.config.Tab
+import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.Emotes
 import com.mineinabyss.features.overlay.PlaneLayout
 import net.kyori.adventure.key.Key
@@ -50,6 +51,11 @@ object GuideAssets {
     fun markerWidth(layout: PlaneLayout) = layout.textWidth(Emotes.width(marker), MARKER_SCALE)
     fun markerHeight(layout: PlaneLayout) = layout.textHeight(marker.height, MARKER_SCALE)
 
+    fun scrollMarkers(layout: PlaneLayout): Box {
+        val w = markerWidth(layout)
+        val h = markerHeight(layout)
+        return Box(MARKER_X - MARKER_REACH - w / 2, MARKER_Y - h / 2, MARKER_REACH + w, h)
+    }
+
     fun tab(tab: Tab) = "guidebook_tab_${tab.name.lowercase()}"
-    fun drop(prefab: String) = Emotes.find("guidebook_item_${prefab.substringAfter(':')}")
 }

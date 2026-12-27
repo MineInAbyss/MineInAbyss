@@ -30,6 +30,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         override val layout get() = images.layout
         override val sounds get() = style.sounds.overlay
         override val shaderCutoff = GuideAssets.SHADER_CUTOFF
+        override val reserved = GuideAssets.scrollMarkers(images.layout)
         override val postEffect get() = stack.last().effect(state) ?: GuideAssets.page
         override val content get() = stack.last().id + state.viewKey()
         private val session get() = Overlays.session(player)?.takeIf { it.screen === this }
@@ -38,7 +39,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         val guildName by lazy { player.takeIf { it.hasGuild() }?.getGuildName() }
 
         override fun build(session: OverlaySession): List<PlaneElement> =
-            buildPage() + marker("fixed") + marker("moving").follow(state.scroll, dx = -GuideAssets.MARKER_RATE, dy = 0.0)
+            buildPage() + marker("fixed") + marker("moving").slide(state.scroll, dx = -GuideAssets.MARKER_RATE, dy = 0.0)
 
         private fun buildPage(): List<PlaneElement> {
             val page = stack.last()
@@ -115,7 +116,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
             val next = (state.scroll.target + notches * style.input.scrollStep).coerceIn(0.0, state.maxScroll)
             if (next == state.scroll.target) return
             state.scroll.glideTo(next)
-            session.allElements.filterIsInstance<OverlayElement>().forEach(OverlayElement::scroll)
+            session.allElements.forEach(PlaneElement::onGlide)
         }
 
         override fun holdsCursor(session: OverlaySession): Boolean {

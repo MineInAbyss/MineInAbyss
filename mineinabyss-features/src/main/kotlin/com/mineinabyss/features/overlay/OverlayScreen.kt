@@ -16,6 +16,7 @@ class OverlaySounds(
 /**
  * @property hidesNearby Hides entities near the camera, which would cover the page
  * @property shaderCutoff Must match the Cutoff uniform of the post effect
+ * @property reserved Part of the page that tooltips stay off
  * @property content While it stays equal and non-null across refreshes, replaced displays linger until the new ones have arrived
  */
 interface OverlayScreen {
@@ -25,6 +26,7 @@ interface OverlayScreen {
     val hidesNearby: Boolean get() = true
     val shaderCutoff: Double get() = 3.6
     val content: Any? get() = null
+    val reserved: Box? get() = null
 
     fun build(session: OverlaySession): List<PlaneElement>
 
@@ -32,5 +34,4 @@ interface OverlayScreen {
     fun scroll(session: OverlaySession, notches: Int) {}
     fun holdsCursor(session: OverlaySession): Boolean = false
     fun drag(session: OverlaySession, yaw: Float, pitch: Float) {}
-    fun hint(hovered: PlaneElement?): String = hovered?.label?.let { "<gold>$it" }.orEmpty()
 }

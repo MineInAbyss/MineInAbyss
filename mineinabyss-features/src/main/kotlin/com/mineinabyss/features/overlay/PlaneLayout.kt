@@ -61,6 +61,8 @@ data class Box(val x: Double, val y: Double, val w: Double, val h: Double) {
 
     fun clippedTo(window: Box?) = window?.let(::within) ?: this
 
+    fun overlaps(other: Box) = within(other).let { it.w > 0 && it.h > 0 }
+
     fun distanceSq(cx: Float, cy: Float, aspect: Double) = ((cx - x - w / 2) * aspect).pow(2) + (cy - y - h / 2).pow(2)
 }
 

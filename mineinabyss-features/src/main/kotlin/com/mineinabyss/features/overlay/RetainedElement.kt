@@ -28,7 +28,7 @@ internal fun Display.moveTo(target: Transformation, ticks: Int) {
 data class Placement(val x: Double, val y: Double, val width: Double, val height: Double, val depth: Double = PlaneLayout.PLANE_DISTANCE)
 
 /**
- * A screen can hold on to it and return it from every build.
+ * Keeps its display while it scrolls, so a screen can hold on to it and return it from every build.
  * It has one display, so the mirror needs its own
  * @param key Has to differ between subclasses
  */
@@ -39,8 +39,11 @@ abstract class RetainedElement<D : Display>(
     override val width get() = placement.width
     override val height get() = placement.height
     override val x get() = placement.x - width / 2
-    override val y get() = placement.y - height / 2
+    override val y get() = placement.y - (glide?.current ?: 0.0) - height / 2
+    override val hitBox get() = super.hitBox.clippedTo(window)
 
+    private var glide: Glide? = null
+    private var window: Box? = null
     private var growth = 1f
     private var display: D? = null
     private var view: PlaneView? = null
@@ -63,7 +66,7 @@ abstract class RetainedElement<D : Display>(
         return transformation(
             Vector3f(
                 ((placement.x - 0.5) * pageW).toFloat(),
-                ((0.5 - placement.y) * pageH).toFloat(),
+                ((0.5 - placement.y + (glide?.target ?: 0.0)) * pageH).toFloat(),
                 ((PlaneLayout.PLANE_DISTANCE - placement.depth) * view.fit).toFloat(),
             ),
             Vector2f((width * pageW * growth).toFloat(), (height * pageH * growth).toFloat()),
@@ -71,8 +74,16 @@ abstract class RetainedElement<D : Display>(
         )
     }
 
-    private fun transform() {
-        display?.moveTo(transformation(view ?: return), TRANSFORM_TICKS)
+    override fun follow(glide: Glide, window: Box) {
+        this.glide = glide
+        this.window = window
+        onGlide()
+    }
+
+    override fun onGlide() = transform()
+
+    private fun transform(ticks: Int = glide.changeTicks) {
+        display?.moveTo(transformation(view ?: return), ticks)
     }
 
     override fun spawn(player: Player, view: PlaneView) {
@@ -89,7 +100,7 @@ abstract class RetainedElement<D : Display>(
         display = previous.display?.takeIf { it.isValid }?.also(::redraw) ?: return false
         previous.display = null
         this.view = view
-        transform()
+        transform(glide?.remaining ?: TRANSFORM_TICKS)
         return true
     }
 

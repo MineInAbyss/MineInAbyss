@@ -16,6 +16,7 @@ import com.mineinabyss.features.overlay.OverlayElement
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.Placement
 import com.mineinabyss.features.overlay.TextBlock
+import com.mineinabyss.features.overlay.tooltipFor
 import com.mineinabyss.features.patreons.patreonTier
 import com.mineinabyss.features.playerprofile.sortedRanks
 import com.mineinabyss.idofront.textcomponents.miniMsg
@@ -80,7 +81,7 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
             .mapIndexedNotNull { i, (slot, item) ->
                 if (item.isEmpty) return@mapIndexedNotNull null
                 val centerY = l.profileTop + i * (l.slotSize + l.slotGap) + l.slotSize / 2
-                ItemElement("$slot:${item.hashCode()}", item, Placement(x + slotW / 2, centerY, slotW, l.slotSize * l.itemFill))
+                ItemElement("$slot:${item.hashCode()}", item, Placement(x + slotW / 2, centerY, slotW, l.slotSize * l.itemFill)) { item.tooltipFor(player) }
             }
     }
 
@@ -113,7 +114,6 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
         val text = column(x, top, labelW, fitted(label, labelW, s.compact))
         return text + OverlayElement(
             x + labelW, top, glyphW, textH, "$ink$glyph".miniMsg(), s.compact,
-            label = label.withoutTags(),
             hit = Box(x, y, w, l.settingRowH),
             id = "toggle:$i",
             onClick = onClick,
@@ -126,7 +126,7 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent)
         val categories = commands.categories
         val shown = categories.firstOrNull { it.id == ctx.state.commandCategory } ?: categories.firstOrNull() ?: return header
         val cells = categories.map { category ->
-            if (category == shown) TextBlock(listOf("$title<u>${category.button}"), s.compact, category.title)
+            if (category == shown) TextBlock(listOf("$title<u>${category.button}"), s.compact)
             else link(category.button, category.title) { ctx.navigate { commandCategory = category.id } }
         }
         val tabs = if (categories.size < 2) emptyList() else bottomGrid(x, w, cells)

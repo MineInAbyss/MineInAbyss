@@ -116,8 +116,12 @@ class GuideStyle(
         }
     }
 
+    /** @property dropSlot The first of the drops painted on the card, the others follow to its right */
     @Serializable
-    class Card(val x: Double = 0.515, val y: Double = 0.1, val w: Double = 0.43)
+    class Card(val x: Double = 0.515, val y: Double = 0.1, val w: Double = 0.43, val dropSlot: Slot = Slot(0.535, 0.705, 0.0326, 0.078))
+
+    @Serializable
+    class Slot(val x: Double, val y: Double, val w: Double, val h: Double)
 
     /** @property edges Where each band of the map starts and the last one ends, from 0 at the top of the texture to 1 at its bottom */
     @Serializable

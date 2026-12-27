@@ -173,7 +173,7 @@ class OkiboMapMenu(private val config: OkiboTravelConfig, private val repository
 
     private fun button(x: Double, y: Double, label: String, color: String, background: Color, onClick: () -> Unit) =
         OverlayElement(x, y, buttonWidth(label), buttonHeight, "<$color>${buttonText(label)}".miniMsg(), BODY_SCALE,
-            label = label, background = background, onClick = onClick)
+            background = background, onClick = onClick)
 
     /** A text display only draws its background behind text */
     private fun backdrop(x: Double, y: Double, w: Double, h: Double): OverlayElement {

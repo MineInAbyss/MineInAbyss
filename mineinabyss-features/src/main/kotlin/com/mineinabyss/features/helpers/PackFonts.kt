@@ -3,25 +3,33 @@ package com.mineinabyss.features.helpers
 import com.mineinabyss.packy.config.packy
 import net.kyori.adventure.key.Key
 import team.unnamed.creative.font.BitMapFontProvider
+import team.unnamed.creative.font.Font
 import team.unnamed.creative.font.SpaceFontProvider
 import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.ImageIO
 
 /** Text widths in GUI pixels for fonts in Packy's required templates, measured the way the client lays them out */
 object PackFonts {
-    private val advances = ConcurrentHashMap<Key, Map<Int, Int>>()
+    private val tables = ConcurrentHashMap<Key, Pair<Font, Map<Int, Int>>>()
 
     /** Width from the first pixel to the last, without the gap after the final character */
     fun width(font: Key, text: String): Int {
-        val table = advances[font] ?: load(font)?.also { advances[font] = it } ?: emptyMap()
+        val table = advances(font)
         return text.codePoints().map { table[it] ?: 0 }.sum() - 1
     }
 
-    // Null until Packy has merged its required templates, so an early call is not cached
-    private fun load(font: Key): Map<Int, Int>? {
-        val providers = packy.defaultPack.font(font)?.providers() ?: return null
+    /** How far each character moves the next one, empty until Packy has merged its required templates */
+    fun advances(font: Key): Map<Int, Int> {
+        val current = packy.defaultPack.font(font) ?: return emptyMap()
+        // Packy reads its fonts anew when it rebuilds the pack, and an unchanged font can come with a changed texture
+        tables[font]?.let { (measured, table) -> if (measured === current) return table }
+        return load(current)?.also { tables[font] = current to it } ?: emptyMap()
+    }
+
+    // Null while a texture is still missing, so an early call is not cached
+    private fun load(font: Font): Map<Int, Int>? {
         val table = mutableMapOf<Int, Int>()
-        providers.forEach { provider ->
+        font.providers().forEach { provider ->
             when (provider) {
                 is SpaceFontProvider -> provider.advances().forEach { (char, advance) -> table.putIfAbsent(char.codePointAt(0), advance) }
                 is BitMapFontProvider -> bitmap(provider)?.forEach { (char, advance) -> table.putIfAbsent(char, advance) } ?: return null
