@@ -49,7 +49,8 @@ class AdvancementMapMenu(
         private val page get() = config.pages.getValue(pageId)
         private var states = emptyMap<String, NodeState>()
         private var laidOutPage: String? = null
-        private var elements = emptyList<PlaneElement>()
+        private var main = emptyList<PlaneElement>()
+        private var mirror = emptyList<PlaneElement>()
         private val scroll = Glide(NOTCH_TICKS)
         private var maxScroll = 0.0
 
@@ -65,15 +66,19 @@ class AdvancementMapMenu(
                 laidOutPage = pageId
                 layOut(session)
             }
+            return elementsOf(main)
+        }
+
+        override fun buildMirror(session: OverlaySession) = elementsOf(mirror)
+
+        private fun elementsOf(drawn: List<PlaneElement>): List<PlaneElement> {
             // Elements are where the glide shows them by now, the ones it is about to reach have to be there as well
             val ahead = scroll.target - scroll.current
             val top = WINDOW.y - SPAWN_MARGIN + minOf(ahead, 0.0)
             val bottom = WINDOW.y + WINDOW.h + SPAWN_MARGIN + maxOf(ahead, 0.0)
-            val near = elements.filter { it.bottom > top && it.y < bottom }
+            val near = drawn.filter { it.bottom > top && it.y < bottom }
             return near + listOfNotNull(scrollBar(scroll.target, maxScroll), fitMarker())
         }
-
-        override fun buildMirror(session: OverlaySession) = emptyList<PlaneElement>()
 
         private fun currentStates() = page.nodes.keys.associateWith { manager.stateOf(player, it) }
 
@@ -85,7 +90,7 @@ class AdvancementMapMenu(
             val target = (scroll.target + notches * NOTCH).coerceIn(0.0, maxScroll)
             if (target == scroll.target) return
             scroll.glideTo(target)
-            elements.forEach(PlaneElement::onGlide)
+            (main + mirror).forEach(PlaneElement::onGlide)
             session.refresh()
         }
 
@@ -94,10 +99,14 @@ class AdvancementMapMenu(
             val end = reveal.limit ?: ((page.nodes.values.maxOfOrNull { it.y } ?: 0.0) + END_MARGIN)
             maxScroll = (end - WINDOW.y - WINDOW.h).coerceAtLeast(0.0)
             if (scroll.target > maxScroll) scroll.jumpTo(maxScroll)
+            main = draw(session, reveal.shown)
+            mirror = draw(session, reveal.shown)
+        }
 
-            val map = lines(pageId, page, reveal.shown, states) + reveal.shown.flatMap { node(session, it) }
+        private fun draw(session: OverlaySession, shown: Set<String>): List<PlaneElement> {
+            val map = lines(pageId, page, shown, states) + shown.flatMap { node(session, it) }
             val buttons = if (pages.size > 1) pageButtons(session) else emptyList()
-            elements = map.onEach { it.follow(scroll, WINDOW) } + buttons
+            return map.onEach { it.follow(scroll, WINDOW) } + buttons
         }
 
         private fun node(session: OverlaySession, id: String): List<PlaneElement> {
