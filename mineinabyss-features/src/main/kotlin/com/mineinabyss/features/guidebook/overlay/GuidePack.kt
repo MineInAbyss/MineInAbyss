@@ -155,6 +155,7 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
             "BehindPage" to GuideAssets.BEHIND_PAGE_FROM,
             "CoverWidth" to l.coverWidth,
             "Painted" to if (painted) 1 else 0,
+            "ClipFade" to 0.0,
         )
     }
 

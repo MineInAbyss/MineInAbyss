@@ -1,5 +1,6 @@
 package com.mineinabyss.features.advancements
 
+import com.mineinabyss.features.goals.ConditionProgress
 import com.mineinabyss.features.goals.Goal
 import com.mineinabyss.features.goals.repository.GoalRepository
 import com.mineinabyss.idofront.messaging.success
@@ -7,62 +8,68 @@ import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 
+enum class NodeState { LOCKED, IN_PROGRESS, COMPLETED }
+
 class AdvancementManager(
     private val config: AdvancementsConfig,
-    val repository: GoalRepository,
+    private val repository: GoalRepository,
 ) {
-    fun autoStart(player: Player) {
-        val completed = repository.allProgress(player).filterValues { it.completed }.keys
-        var startedAny = false
-        config.advancements.forEach { advancement ->
-            if (!advancement.isUnlockedBy(completed)) return@forEach
-            if (repository.startGoal(player, advancement.toGoal())) {
-                startedAny = true
-            }
-        }
-        if (startedAny)  {
-            repository.seedCurrentRegions(player)
-            repository.seedCompleted(player)
-        }
+    fun startUnlocked(player: Player) {
+        val completed = completedIds(player)
+        config.advancements.filter { it.isUnlockedBy(completed) }.forEach { repository.startGoal(player, it.toGoal()) }
+        repository.seedCurrentRegions(player)
+        repository.seedCompleted(player)
     }
 
     fun onComplete(player: Player, goal: Goal) {
         player.success("Advancement unlocked: ${goal.name}")
-        val completed = repository.allProgress(player).filterValues { it.completed }.keys
-        var startedAny = false
-        config.advancements
-            .filter { goal.id in it.requires && it.isUnlockedBy(completed) }
-            .forEach { gated ->
-                if (repository.startGoal(player, gated.toGoal())) startedAny = true
-            }
-        if (startedAny) {
-            repository.seedCurrentRegions(player)
-            repository.seedCompleted(player)
-        }
-        // miav is an arbitrary name I picked for the advancement namespace (short for mineInAchievement), less annoying to write than "mineinabyss:" everytime
-        val key = NamespacedKey("miav", goal.id)
-        val advancement = Bukkit.getAdvancement(key) ?: return
-        // criterion name is the advancement json's last path segment ("mia/id" -> "id"),
-        // not the full goal id, since datapack folders can nest deeper than the criterion name does
-        val criterion = goal.id.substringAfterLast("/")
-        player.getAdvancementProgress(advancement).awardCriteria(criterion)
+        startUnlocked(player)
+        vanillaOf(goal.id)?.let { player.getAdvancementProgress(it).awardCriteria(criterionOf(goal.id)) }
     }
 
-    fun onReset(player: Player, goal: Goal) {
-        val key = NamespacedKey("miav", goal.id)
-        val advancement = Bukkit.getAdvancement(key) ?: return
-        val criterion = goal.id.substringAfterLast("/")
-        player.getAdvancementProgress(advancement).revokeCriteria(criterion)
+    // miav is an arbitrary name I picked for the advancement namespace (short for mineInAchievement), less annoying to write than "mineinabyss:" everytime
+    private fun vanillaOf(id: String) = Bukkit.getAdvancement(NamespacedKey("miav", id))
+
+    // criterion name is the advancement json's last path segment ("mia/id" -> "id"),
+    // not the full goal id, since datapack folders can nest deeper than the criterion name does
+    private fun criterionOf(id: String) = id.substringAfterLast("/")
+
+    private fun revokeVanilla(player: Player, id: String) {
+        val advancement = vanillaOf(id) ?: return
+        player.getAdvancementProgress(advancement).revokeCriteria(criterionOf(id))
     }
 
+    fun complete(player: Player, advancement: Advancement) = repository.forceComplete(player, advancement.toGoal())
 
+    fun reset(player: Player, advancement: Advancement) {
+        repository.resetGoal(player, advancement.toGoal())
+        revokeVanilla(player, advancement.id)
+    }
+
+    /** Also stops the advancements after it that are not completed yet */
     fun revoke(player: Player, advancement: Advancement) {
-        val completed = repository.allProgress(player).filterValues { it.completed }.keys - advancement.id
-        val goal = advancement.toGoal()
-        if (advancement.isUnlockedBy(completed)) repository.resetGoal(player, goal) else repository.removeGoal(player, goal)
+        val completed = completedIds(player) - advancement.id
+        if (advancement.isUnlockedBy(completed)) repository.resetGoal(player, advancement.toGoal())
+        else repository.removeGoal(player, advancement.toGoal())
         config.advancements
             .filter { advancement.id in it.requires && it.id !in completed }
             .forEach { repository.removeGoal(player, it.toGoal()) }
-        onReset(player, goal)
+        revokeVanilla(player, advancement.id)
     }
+
+    fun requiresOf(id: String) = config.byId(id)?.requires.orEmpty()
+
+    /** In the order they have to be completed, ends with the advancement itself */
+    fun withRequirements(id: String): Set<String> = requiresOf(id).flatMapTo(mutableSetOf(), ::withRequirements) + id
+
+    fun stateOf(player: Player, id: String) = when (repository.progress(player, id)?.completed) {
+        null -> NodeState.LOCKED
+        false -> NodeState.IN_PROGRESS
+        true -> NodeState.COMPLETED
+    }
+
+    fun progressOf(player: Player, advancement: Advancement, condition: Int) =
+        repository.progress(player, advancement.id)?.conditions?.get(condition) ?: ConditionProgress()
+
+    private fun completedIds(player: Player) = repository.allProgress(player).filterValues { it.completed }.keys
 }
