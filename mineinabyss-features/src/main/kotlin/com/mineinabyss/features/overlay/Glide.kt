@@ -13,7 +13,12 @@ class Glide(private val duration: Int) {
     private var end = 0
 
     val remaining get() = (end - Bukkit.getCurrentTick()).coerceAtLeast(0)
-    val current get() = target + (from - target) * remaining / duration
+    val current get() = offset(remaining)
+
+    /** [current] a tick from now */
+    val next get() = offset((remaining - 1).coerceAtLeast(0))
+
+    private fun offset(remaining: Int) = target + (from - target) * remaining / duration
 
     fun glideTo(offset: Double) {
         from = current
