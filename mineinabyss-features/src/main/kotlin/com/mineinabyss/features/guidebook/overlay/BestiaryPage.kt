@@ -87,7 +87,7 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
             body("$title${b.drops} $drops"),
             body(mob.behaviour),
         ) + buttons(ctx, mob.buttons)
-        return scrolled(ctx, belowImage(mob.image)) { column(l.rightX, it, l.rightW, blocks) }
+        return scrolled(ctx, column(l.rightX, belowImage(mob.image), l.rightW, blocks))
     }
 
     private fun bestiaryEffect(state: BookState): Key? = state.selectedMob?.let(content::mob)?.run { card ?: image }?.let(GuideAssets::effect)

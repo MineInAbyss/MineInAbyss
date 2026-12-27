@@ -38,7 +38,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         val guildName by lazy { player.takeIf { it.hasGuild() }?.getGuildName() }
 
         override fun build(session: OverlaySession): List<PlaneElement> =
-            buildPage() + marker(0.0, "fixed") + marker(state.scroll, "moving")
+            buildPage() + marker("fixed") + marker("moving").follow(state.scroll, dx = -GuideAssets.MARKER_RATE, dy = 0.0)
 
         private fun buildPage(): List<PlaneElement> {
             val page = stack.last()
@@ -53,7 +53,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
 
         fun open(page: OverlayPage) {
             stack.addLast(page)
-            state.scroll = 0.0
+            state.scroll.jumpTo(0.0)
             val current = session ?: return Overlays.open(player, this)
             current.refresh()
             current.sound(style.sounds.page)
@@ -75,7 +75,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
                 stack.size > 1 -> stack.removeLast()
                 else -> return close()
             }
-            state.scroll = 0.0
+            state.scroll.jumpTo(0.0)
             refresh()
         }
 
@@ -89,7 +89,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
 
         fun navigate(change: BookState.() -> Unit) {
             state.change()
-            state.scroll = 0.0
+            state.scroll.jumpTo(0.0)
             refresh()
         }
 
@@ -112,10 +112,10 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
 
         override fun scroll(session: OverlaySession, notches: Int) {
             if (session.hovered is MannequinElement) return spin(session, notches * style.input.figureSpin)
-            val next = (state.scroll + notches * style.input.scrollStep).coerceIn(0.0, state.maxScroll)
-            if (next == state.scroll) return
-            state.scroll = next
-            session.refresh()
+            val next = (state.scroll.target + notches * style.input.scrollStep).coerceIn(0.0, state.maxScroll)
+            if (next == state.scroll.target) return
+            state.scroll.glideTo(next)
+            session.allElements.filterIsInstance<OverlayElement>().forEach(OverlayElement::scroll)
         }
 
         override fun holdsCursor(session: OverlaySession): Boolean {
@@ -148,9 +148,9 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         }
 
         /** The shaders read the scroll from the distance between the fixed and moving marker */
-        private fun marker(scroll: Double, which: String): OverlayElement = layout.emoteElement(
+        private fun marker(which: String): OverlayElement = layout.emoteElement(
             GuideAssets.marker, GuideAssets.MARKER_SCALE,
-            GuideAssets.MARKER_X - scroll * GuideAssets.MARKER_RATE, GuideAssets.MARKER_Y, anchorX = 0.5, anchorY = 0.5,
+            GuideAssets.MARKER_X, GuideAssets.MARKER_Y, anchorX = 0.5, anchorY = 0.5,
             depth = GuideAssets.MARKER_DISTANCE,
             id = "marker:$which",
         )

@@ -9,10 +9,13 @@ import org.joml.Vector3f
 
 internal const val TRANSFORM_TICKS = 2
 
-/** The interpolation delay is always resent, which makes the client replay its last transformation change */
-internal fun Display.moveTo(target: Transformation) {
-    if (transformation == target) return
-    interpolationDuration = TRANSFORM_TICKS
+/**
+ * The interpolation delay is always resent, which makes the client replay its last transformation change
+ * @param ticks 0 also cuts off a change the client has not finished
+ */
+internal fun Display.moveTo(target: Transformation, ticks: Int) {
+    if (ticks > 0 && transformation == target) return
+    interpolationDuration = ticks
     interpolationDelay = 0
     transformation = target
 }
@@ -69,7 +72,7 @@ abstract class RetainedElement<D : Display>(
     }
 
     private fun transform() {
-        display?.moveTo(transformation(view ?: return))
+        display?.moveTo(transformation(view ?: return), TRANSFORM_TICKS)
     }
 
     override fun spawn(player: Player, view: PlaneView) {
