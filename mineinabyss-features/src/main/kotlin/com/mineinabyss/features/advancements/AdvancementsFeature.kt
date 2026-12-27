@@ -18,6 +18,8 @@ import com.mineinabyss.features.goals.trackGoals
 import com.mineinabyss.features.helpers.generatedConfig
 import com.mineinabyss.features.overlay.OverlayFeature
 import com.mineinabyss.features.overlay.Overlays
+import com.mineinabyss.geary.papermc.ExternalItemLoading
+import com.mineinabyss.geary.papermc.PrefabLoading
 import com.mineinabyss.idofront.Idofront
 import com.mineinabyss.idofront.commands.brigadier.Args
 import com.mineinabyss.idofront.commands.brigadier.IdoCommand
@@ -26,11 +28,13 @@ import com.mineinabyss.idofront.commands.brigadier.suggests
 import com.mineinabyss.idofront.datastore.setupDataStore
 import com.mineinabyss.idofront.features.DICommandContext
 import com.mineinabyss.idofront.features.get
+import com.mineinabyss.idofront.features.launch
 import com.mineinabyss.idofront.features.listeners
 import com.mineinabyss.idofront.features.mainCommand
 import com.mineinabyss.idofront.features.plugin
 import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
+import kotlinx.coroutines.future.await
 import org.bukkit.plugin.java.JavaPlugin
 
 val AdvancementsFeature = module("advancements") {
@@ -41,18 +45,23 @@ val AdvancementsFeature = module("advancements") {
 
     single { GoalCache() }
     val repository by single { GoalRepository(get<AdvancementsConfig>().advancements.map { it.toGoal() }, get(), AdvancementStore) }
+    val vanilla by single { new(::VanillaAdvancements) }
     val manager by single { new(::AdvancementManager) }
     single { new(::AdvancementMapMenu) }
     singleModule(OverlayFeature)
-    val vanilla = VanillaAdvancements()
     val screenRedirect = AdvancementScreenRedirect(plugin as JavaPlugin, get())
 
     Idofront.setupDataStore(AdvancementStore)
     repository.onComplete = manager::onComplete
     trackGoals(repository, get<AdvancementsConfig>().itemCategories, manager::startUnlocked)
     listeners(vanilla, screenRedirect)
-    vanilla.register()
     screenRedirect.register()
+    launch {
+        // The icons are prefab items
+        PrefabLoading.awaitLoaded().await()
+        ExternalItemLoading.awaitLoaded().await()
+        vanilla.register()
+    }
     addCloseable {
         screenRedirect.unregister()
         Overlays.closeAll { it is AdvancementMapMenu.Screen }

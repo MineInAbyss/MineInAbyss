@@ -2,7 +2,10 @@ package com.mineinabyss.features.advancements.map
 
 import com.mineinabyss.features.advancements.NodeState
 
-/** @property limit Where the deepest layer with progress in it ends, null in the last one */
+/**
+ * @property concealed Shown, without giving away what they are
+ * @property limit Where the deepest layer with progress in it ends, null in the last one
+ */
 class PageReveal(private val page: MapPage, private val requiresOf: (String) -> List<String>, private val stateOf: (String) -> NodeState) {
     private val retro = retroRevealed()
     private val obtained = page.nodes
@@ -11,6 +14,7 @@ class PageReveal(private val page: MapPage, private val requiresOf: (String) -> 
     private val deepest = page.nodes.filter { (id, node) -> opensLayer(id, node) }.values.maxOfOrNull(page::layerOf) ?: 0
 
     val shown = page.nodes.filter { (id, node) -> isShown(id, node) }.keys
+    val concealed = shown.filter { stateOf(it) == NodeState.LOCKED && NodeTag.ALWAYS_VISIBLE !in page.nodes.getValue(it).tags }.toSet()
     val limit = page.cuts.getOrNull(deepest)
 
     private fun opensLayer(id: String, node: MapNode) = when {

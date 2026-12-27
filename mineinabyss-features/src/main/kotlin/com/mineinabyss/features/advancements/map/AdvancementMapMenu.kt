@@ -48,6 +48,7 @@ class AdvancementMapMenu(
     internal inner class Screen(private val player: Player, private var pageId: String, private val unlockOnClick: Boolean) : OverlayScreen {
         private val page get() = config.pages.getValue(pageId)
         private var states = emptyMap<String, NodeState>()
+        private lateinit var reveal: PageReveal
         private var laidOutPage: String? = null
         private var main = emptyList<PlaneElement>()
         private var mirror = emptyList<PlaneElement>()
@@ -58,6 +59,7 @@ class AdvancementMapMenu(
         override val layout = LAYOUT
         override val sounds = SOUNDS
         override val shaderCutoff = GuideAssets.SHADER_CUTOFF
+        override val content get() = pageId
 
         override fun build(session: OverlaySession): List<PlaneElement> {
             val current = currentStates()
@@ -95,16 +97,18 @@ class AdvancementMapMenu(
         }
 
         private fun layOut(session: OverlaySession) {
-            val reveal = PageReveal(page, manager::requiresOf, states::getValue)
+            reveal = PageReveal(page, manager::requiresOf, states::getValue)
             val end = reveal.limit ?: ((page.nodes.values.maxOfOrNull { it.y } ?: 0.0) + END_MARGIN)
             maxScroll = (end - WINDOW.y - WINDOW.h).coerceAtLeast(0.0)
             if (scroll.target > maxScroll) scroll.jumpTo(maxScroll)
-            main = draw(session, reveal.shown)
-            mirror = draw(session, reveal.shown)
+            main = draw(session)
+            mirror = draw(session)
         }
 
-        private fun draw(session: OverlaySession, shown: Set<String>): List<PlaneElement> {
-            val map = lines(pageId, page, shown, states) + shown.flatMap { node(session, it) }
+        private fun isConcealed(id: String) = !unlockOnClick && id in reveal.concealed
+
+        private fun draw(session: OverlaySession): List<PlaneElement> {
+            val map = depthMarks(pageId, page) + lines(pageId, page, reveal.shown, states) + reveal.shown.flatMap { node(session, it) }
             val buttons = if (pages.size > 1) pageButtons(session) else emptyList()
             return map.onEach { it.follow(scroll, WINDOW) } + buttons
         }
@@ -119,6 +123,7 @@ class AdvancementMapMenu(
             }
             return NodeSprite(
                 id, node.at, node.item, node.frame, state,
+                concealed = isConcealed(id),
                 tooltip = { tooltipText(advancement).flatMap { MinecraftFont.wrap(it, TOOLTIP_PIXELS) }.map { it.miniMsg() } },
                 onClick = toggle.takeIf { unlockOnClick },
             ).elements
@@ -135,6 +140,8 @@ class AdvancementMapMenu(
         }
 
         private fun tooltipText(advancement: Advancement): List<String> {
+            if (isConcealed(advancement.id)) return listOf("???", waitingText(advancement))
+
             val state = states.getValue(advancement.id)
             val counted = if (state == NodeState.COMPLETED) emptyList() else advancement.conditions.withIndex().filter { it.value.target > 1 }
             val counts = counted.map { (i, condition) ->
@@ -142,7 +149,21 @@ class AdvancementMapMenu(
                 if (advancement.conditions.size == 1) count else "${condition.label} $count"
             }
             val description = advancement.description.lines().filter(String::isNotBlank).map { "<gray>$it" }
-            return listOf(advancement.name) + description + counts
+            return listOf(advancement.name) + description + stateText(state) + counts
+        }
+
+        private fun waitingText(advancement: Advancement): String {
+            val names = advancement.requires.filter { it in reveal.shown && !isConcealed(it) && states[it] != NodeState.COMPLETED }.mapNotNull { advancements.byId(it)?.name }
+            if (names.isEmpty()) return stateText(NodeState.LOCKED)
+
+            val list = listOf(names.dropLast(1).joinToString(), names.last()).filter(String::isNotEmpty).joinToString(" and ")
+            return "<red>Complete $list first"
+        }
+
+        private fun stateText(state: NodeState) = when (state) {
+            NodeState.LOCKED -> "<red>Locked"
+            NodeState.IN_PROGRESS -> "<yellow>In progress"
+            NodeState.COMPLETED -> "<green>Completed"
         }
     }
 }

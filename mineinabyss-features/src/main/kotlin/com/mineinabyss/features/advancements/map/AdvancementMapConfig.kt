@@ -10,12 +10,14 @@ class AdvancementMapConfig(val pages: Map<String, MapPage> = emptyMap())
 /**
  * Positions are in page units and run on past the bottom of the page
  * @property cuts Where each layer below the first starts
+ * @property depths Where each depth mark sits, there is art for whole thousands from 0 to 9000
  */
 @Serializable
 class MapPage(
     val title: String,
     val icon: ShorthandItemStack,
     val cuts: List<Double> = emptyList(),
+    val depths: Map<Int, Double> = emptyMap(),
     val nodes: Map<String, MapNode> = emptyMap(),
     val joints: Map<String, Joint> = emptyMap(),
     val lines: List<MapLine> = emptyList(),
@@ -57,13 +59,15 @@ class MapNode(
 @Serializable
 enum class NodeFrame {
     @SerialName("base") BASE,
+    @SerialName("skill") SKILL,
     @SerialName("tangent") TANGENT,
+    @SerialName("special") SPECIAL,
     @SerialName("milestone") MILESTONE,
 }
 
 /**
  * @property SECRET Hidden until completed
- * @property ALWAYS_VISIBLE Shown while locked
+ * @property ALWAYS_VISIBLE Shown while locked, with its item and name
  * @property NO_LAYER_REVEAL Hidden until another advancement of its layer is completed, and does not reveal its layer
  * @property RETRO_REVEAL Shown along with everything before it once any one of its requirements is completed
  */
