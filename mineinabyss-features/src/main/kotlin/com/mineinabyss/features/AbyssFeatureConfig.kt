@@ -24,7 +24,7 @@ class AbyssFeatureConfig(
     @YamlComment("Ignore following options, enable all features")
     val enableAll: Boolean = false, //TODO reimplement
     val ansiblePull: Toggle = Toggle(),
-    val achievements: Toggle = Toggle(),
+    val advancements: Toggle = Toggle(),
     @YamlComment("Choose which features to enable with true/false")
     val antiCheese: Toggle = Toggle(),
     val cinematics: Toggle = Toggle(),
