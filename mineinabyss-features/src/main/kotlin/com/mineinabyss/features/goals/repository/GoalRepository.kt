@@ -2,14 +2,15 @@ package com.mineinabyss.features.goals.repository
 
 import com.mineinabyss.features.goals.ConditionProgress
 import com.mineinabyss.features.goals.FactKind
+import com.mineinabyss.features.goals.FactContext
 import com.mineinabyss.features.goals.Goal
+import com.mineinabyss.features.goals.GoalCondition
+import com.mineinabyss.features.goals.GoalRegions
 import com.mineinabyss.features.goals.dataStore.GoalProgress
 import com.mineinabyss.features.goals.dataStore.GoalProgressStore
-import com.mineinabyss.geary.papermc.spawning.locations.RegionService
 import com.mineinabyss.idofront.datastore.launchWrite
 import com.mineinabyss.idofront.datastore.read
 import com.mineinabyss.idofront.messaging.success
-import com.mineinabyss.idofront.plugin.Services
 import org.bukkit.entity.Player
 import kotlin.time.Clock
 
@@ -31,6 +32,8 @@ class GoalRepository(
     }
 
     fun unloadPlayer(player: Player)  { return  cache.unload(player) }
+
+    fun isLoaded(player: Player) = cache.isLoaded(player)
 
     fun progress(player: Player, goalId: String): GoalProgress? { return  cache[player, goalId] }
 
@@ -86,19 +89,27 @@ class GoalRepository(
         player.launchWrite { store.remove(player, goal.id) }
     }
 
+    private fun inProgress(player: Player) = goals.filter { cache[player, it.id]?.completed == false }
+
+    fun openConditions(player: Player): List<GoalCondition> = inProgress(player).flatMap { goal ->
+        val progress = cache[player, goal.id]?.conditions.orEmpty()
+        goal.conditions.filterIndexed { i, condition -> !condition.isMet(progress[i] ?: ConditionProgress()) }
+    }
+
     fun recordFact(player: Player, kind: FactKind, value: String = "true", amount: Int = 1) = // true default value for one-off facts
         recordFactAny(player, kind, listOf(value), amount)
 
-    fun recordFactAny(player: Player, kind: FactKind, values: Collection<String>, amount: Int = 1) {
+    fun recordFactAny(player: Player, kind: FactKind, values: Collection<String>, amount: Int = 1, context: FactContext = FactContext.NONE) {
         if (values.isEmpty()) return
-        goals.forEach { goal -> applyFactAny(player, goal, kind, values, amount) }
+        inProgress(player).forEach { goal -> applyFactAny(player, goal, kind, values, amount, context) }
     }
 
-    private fun applyFactAny(player: Player, goal: Goal, kind: FactKind, values: Collection<String>, amount: Int) {
+    private fun applyFactAny(player: Player, goal: Goal, kind: FactKind, values: Collection<String>, amount: Int, context: FactContext) {
         if (values.none { goal.tracksAny(kind, it) }) return
         updateProgress(player, goal) { progress ->
             val updated = progress.conditions.toMutableMap()
             goal.conditions.forEachIndexed { i, condition ->
+                if (!condition.allows(context)) return@forEachIndexed
                 val matched = values.firstOrNull { condition.tracks(kind, it) } ?: return@forEachIndexed
                 updated[i] = condition.advance(updated[i] ?: ConditionProgress(), matched, amount)
             }
@@ -108,8 +119,7 @@ class GoalRepository(
 
     // Seeds regions the player is already standing in, since enter events only fire on transitions
     fun seedCurrentRegions(player: Player) {
-        val regions = Services.getOrNull<RegionService>()?.regionsAt(player.location) ?: return
-        regions.forEach { recordFact(player, FactKind.REGION_ENTER, it) }
+        GoalRegions.at(player.location).forEach { recordFact(player, FactKind.REGION_ENTER, it) }
     }
 
     fun updateProgress(player: Player, goal: Goal, update: (GoalProgress) -> GoalProgress) {

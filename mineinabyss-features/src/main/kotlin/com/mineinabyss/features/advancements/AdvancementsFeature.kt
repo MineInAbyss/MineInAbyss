@@ -12,10 +12,9 @@ import com.mineinabyss.dependencies.singleModule
 import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.advancements.map.AdvancementMapConfig
 import com.mineinabyss.features.advancements.map.AdvancementMapMenu
-import com.mineinabyss.features.goals.goalListener.ClimbFactListener
-import com.mineinabyss.features.goals.goalListener.GoalListener
 import com.mineinabyss.features.goals.repository.GoalCache
 import com.mineinabyss.features.goals.repository.GoalRepository
+import com.mineinabyss.features.goals.trackGoals
 import com.mineinabyss.features.helpers.generatedConfig
 import com.mineinabyss.features.overlay.OverlayFeature
 import com.mineinabyss.features.overlay.Overlays
@@ -27,11 +26,9 @@ import com.mineinabyss.idofront.commands.brigadier.suggests
 import com.mineinabyss.idofront.datastore.setupDataStore
 import com.mineinabyss.idofront.features.DICommandContext
 import com.mineinabyss.idofront.features.get
-import com.mineinabyss.idofront.features.listeners
 import com.mineinabyss.idofront.features.mainCommand
 import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
-import org.bukkit.Bukkit
 
 val AdvancementsFeature = module("advancements") {
     require(get<AbyssFeatureConfig>().advancements.enabled) { "Advancements feature is disabled" }
@@ -46,8 +43,7 @@ val AdvancementsFeature = module("advancements") {
 
     Idofront.setupDataStore(AdvancementStore)
     repository.onComplete = manager::onComplete
-    listeners(GoalListener(repository, get<AdvancementsConfig>().itemCategories, manager::startUnlocked))
-    if (Bukkit.getPluginManager().isPluginEnabled("StaminaClimb")) listeners(new(::ClimbFactListener))
+    trackGoals(repository, get<AdvancementsConfig>().itemCategories, manager::startUnlocked)
     addCloseable { Overlays.closeAll { it is AdvancementMapMenu.Screen } }
 }.mainCommand {
     "advancement" {
