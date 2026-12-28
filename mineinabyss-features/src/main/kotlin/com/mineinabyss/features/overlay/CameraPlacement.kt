@@ -1,7 +1,6 @@
 package com.mineinabyss.features.overlay
 
 import org.bukkit.FluidCollisionMode
-import org.bukkit.Fluid
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -32,6 +31,9 @@ private const val CRAMPED_FIT = 0.2
 /** Distance from the back face of the block a braced eye sits at */
 private const val BRACE_INSET = 0.3
 
+/** Water left above an eye that would sit right under the surface */
+private const val SURFACE_CLEARANCE = 1.25
+
 /** The core shaders only reproject overlay content while the camera x/z sit on this grid, keep MIA_GRID in sync */
 private const val FOV_GRID = 64.0
 
@@ -41,7 +43,7 @@ internal const val HEIGHT_GRID = 4096.0
 /** Entity rotations reach the client floored to this step (Mth.packDegrees), so the camera only matches the layout on angles that sit on it */
 internal const val PACKET_ANGLE = 360f / 256f
 
-/** @property cleared The eye's own block, and the one above it when braced, sent to the player as air while open */
+/** @property cleared The eye's own block, and the one above it when braced, sent to the player as air or its water while open */
 class CameraPlacement(val view: PlaneView, val mirrorView: PlaneView, val cleared: List<Block>)
 
 fun snapToPacketAngle(degrees: Float) = round(degrees / PACKET_ANGLE) * PACKET_ANGLE
@@ -55,6 +57,7 @@ fun placeCamera(player: Player, screen: OverlayScreen, fixedEye: Location?): Cam
         yaw = snapToPacketAngle(yaw)
         // Mannequins and fixed item displays stand upright, so any camera pitch shows them tilted
         pitch = 0f
+        if (fixedEye == null) y = sunken(this)
     }
     if (fixedEye != null) return placement(PlaneView(snappedToFovGrid(natural), 1.0, screen.layout), emptyList())
 
@@ -70,23 +73,49 @@ fun placeCamera(player: Player, screen: OverlayScreen, fixedEye: Location?): Cam
 
 /**
  * Rays span the screen's width and the page's height at any FOV, since the page shader shows blocks between its content floor and cutoff as page content.
- * The block holding the eye, and fluids around an eye under water, would pull the page in all the way while drawing nothing in front of it
+ * The block holding the eye, and fluids around an eye under water, would pull the page in all the way while drawing nothing in front of it.
+ * The water surface above such an eye does get drawn in front
  */
 private fun fit(player: Player, eye: Location, layout: PlaneLayout, cutoff: Double, cleared: List<Block>): PlaneView {
     val reach = cutoff + FIT_MARGIN
     val halfX = 0.5 / layout.scale * MAX_SCREEN_ASPECT / layout.aspect
     val halfY = 0.5 * WIDEST_FOV
     val eyeBlock = eye.block
-    val fluids = if (player.world.getFluidData(eye).fluidType == Fluid.EMPTY) FluidCollisionMode.ALWAYS else FluidCollisionMode.NEVER
+    val surface = surfaceAbove(eye)
+    val submerged = eye.y < surface
+    val fluids = if (submerged) FluidCollisionMode.NEVER else FluidCollisionMode.ALWAYS
     val fit = (0 until FIT_ROWS).flatMap { row -> (0 until FIT_COLUMNS).map { column -> column to row } }.minOf { (column, row) ->
         val x = 0.5 + halfX * (2.0 * column / (FIT_COLUMNS - 1) - 1)
         val y = 0.5 + halfY * (2.0 * row / (FIT_ROWS - 1) - 1)
         val ray = layout.worldAt(eye, x, y, reach).toVector().subtract(eye.toVector())
         val length = ray.length()
-        player.world.rayTraceBlocks(eye, ray.normalize(), length, fluids, false) { it != eyeBlock && it !in cleared }
-            ?.let { it.hitPosition.distance(eye.toVector()) / length - FIT_MARGIN / cutoff } ?: 1.0
+        ray.normalize()
+        val toBlock = player.world.rayTraceBlocks(eye, ray, length, fluids, false) { it != eyeBlock && it !in cleared }
+            ?.hitPosition?.distance(eye.toVector()) ?: length
+        val toSurface = if (submerged && ray.y > 0) (surface - eye.y) / ray.y else length
+        val nearest = minOf(toBlock, toSurface)
+        if (nearest < length) nearest / length - FIT_MARGIN / cutoff else 1.0
     }
     return PlaneView(eye, fit.coerceAtLeast(MIN_PLANE_DISTANCE / PlaneLayout.PLANE_DISTANCE), layout)
+}
+
+/** Height of the water surface above an eye under water, at or below the eye when it is not */
+private fun surfaceAbove(eye: Location): Double {
+    var block = eye.block
+    while (true) {
+        val height = block.world.getFluidData(block.location).computeHeight(block.location)
+        if (height < 1f) return block.y + height.toDouble()
+        block = block.getRelative(BlockFace.UP)
+    }
+}
+
+/** Height that keeps an eye under water away from the surface, at most halfway to the floor */
+private fun sunken(eye: Location): Double {
+    val surface = surfaceAbove(eye)
+    if (eye.y >= surface) return eye.y
+    val floor = eye.world.rayTraceBlocks(eye, BlockFace.DOWN.direction, SURFACE_CLEARANCE, FluidCollisionMode.NEVER, true)?.hitPosition?.y
+    val deepest = floor?.let { (surface + it) / 2 } ?: Double.NEGATIVE_INFINITY
+    return minOf(eye.y, maxOf(surface - SURFACE_CLEARANCE, deepest))
 }
 
 private fun snapToFovGrid(v: Double) = (floor(v * FOV_GRID) + 0.5) / FOV_GRID
