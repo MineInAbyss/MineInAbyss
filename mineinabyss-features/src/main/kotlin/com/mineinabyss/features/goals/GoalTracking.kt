@@ -24,8 +24,8 @@ fun MutableDI.trackGoals(
     val gains = ItemGainListener(repository, categories)
 
     listeners(ticker, gains, GoalListener(repository, categories) { player ->
-        gains.startTracking(player)
         onLoaded(player)
+        gains.startTracking(player)
         repository.recordFact(player, FactKind.JOIN)
     })
     if (Plugins.isEnabled("StaminaClimb")) listeners(ClimbFactListener(repository))

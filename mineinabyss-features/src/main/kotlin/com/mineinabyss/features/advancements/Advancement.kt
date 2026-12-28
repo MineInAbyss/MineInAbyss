@@ -14,8 +14,6 @@ data class Advancement(
     val conditions: List<GoalCondition> = emptyList(),
 ) {
     fun toGoal() = Goal(id, name, description, conditions)
-
-    fun isUnlockedBy(completedIds: Set<String>) = completedIds.containsAll(requires)
 }
 
 @Serializable

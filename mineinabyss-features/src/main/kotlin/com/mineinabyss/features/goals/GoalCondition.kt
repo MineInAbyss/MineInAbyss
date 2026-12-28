@@ -155,12 +155,11 @@ data class ClimbCondition(val count: Int = 1): GoalCondition {
 @SerialName("pickup")
 data class PickupCondition(
     val item: String,
-    // amount > 1 is weird, don't use it yet
     val amount: Int = 1,
 ) : GoalCondition {
     override fun tracks(kind: FactKind, value: String) = kind == FactKind.PICKUP && value == item
-    override fun advance(current: ConditionProgress, value: String, amount: Int) = current.copy(count = current.count + amount)
-    override fun describe(progress: ConditionProgress) = "Picked up ${tally(progress)} $item"
+    override fun advance(current: ConditionProgress, value: String, amount: Int) = current.copy(count = amount)
+    override fun describe(progress: ConditionProgress) = "Holding ${tally(progress)} $item"
     override val label get() = "Pick up $item"
     override val target get() = amount
 }
@@ -183,12 +182,11 @@ data class CraftAnyCondition(
 @SerialName("category_pickup")
 data class CategoryPickupCondition(
     val category: String,
-    // amount > 1 is weird, don't use it yet
     val amount: Int = 1,
 ) : GoalCondition {
     override fun tracks(kind: FactKind, value: String) = kind == FactKind.CATEGORY_PICKUP && value == category
-    override fun advance(current: ConditionProgress, value: String, amount: Int) = current.copy(count = current.count + amount)
-    override fun describe(progress: ConditionProgress) = "Picked up ${tally(progress)} $category"
+    override fun advance(current: ConditionProgress, value: String, amount: Int) = current.copy(count = amount)
+    override fun describe(progress: ConditionProgress) = "Holding ${tally(progress)} $category"
     override val label get() = "Pick up $category"
     override val target get() = amount
 }

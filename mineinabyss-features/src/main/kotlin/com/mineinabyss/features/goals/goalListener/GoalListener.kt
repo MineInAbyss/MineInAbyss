@@ -27,6 +27,8 @@ import org.bukkit.event.entity.EntityShootBowEvent
 import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.FurnaceExtractEvent
 import org.bukkit.event.inventory.InventoryAction
+import org.bukkit.event.inventory.InventoryClickEvent
+import org.bukkit.event.inventory.SmithItemEvent
 import org.bukkit.event.player.PlayerFishEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
@@ -57,8 +59,16 @@ class GoalListener(
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun CraftItemEvent.onCraft() {
+        recordCraft(inventory.result ?: recipe.result)
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun SmithItemEvent.onSmith() {
+        recordCraft(inventory.result ?: return)
+    }
+
+    private fun InventoryClickEvent.recordCraft(result: ItemStack) {
         val player = whoClicked as? Player ?: return
-        val result = inventory.result ?: recipe.result
         if (!takesResult(result)) return
         result.itemFactIds(player.world).forEach {
             repository.recordFact(player, FactKind.CRAFT, it)
@@ -66,7 +76,7 @@ class GoalListener(
         }
     }
 
-    private fun CraftItemEvent.takesResult(result: ItemStack) = when (action) {
+    private fun InventoryClickEvent.takesResult(result: ItemStack) = when (action) {
         InventoryAction.NOTHING -> false
         // full inventory click still fires
         InventoryAction.MOVE_TO_OTHER_INVENTORY -> whoClicked.inventory.storageContents.any {
