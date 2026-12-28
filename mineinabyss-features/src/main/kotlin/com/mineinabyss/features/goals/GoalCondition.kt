@@ -17,11 +17,34 @@ enum class FactKind {
     WEAPON_HIT,
     PROJECTILE_HIT,
     ENTITY_HIT,
+    JOIN,
+    SELL,
+    SMELT,
+    FISH,
+    EQUIP,
+    EQUIP_COSMETIC,
+    CHECKPOINT,
+    FIND_CORPSE,
+    NEAR_MOB,
+    CLIMB_ROPE,
+    THROW_PITON,
+    GEARY_ACTION,
 }
 
 const val FACT_PAIR_SEPARATOR = "|"
 
 fun pairFact(weapon: String, target: String) = "$weapon$FACT_PAIR_SEPARATOR$target"
+
+class FactContext(
+    val weapons: Collection<String> = emptyList(),
+    val regions: Collection<String> = emptyList(),
+) {
+    companion object {
+        val NONE = FactContext()
+    }
+}
+
+fun List<String>.allowsAny(values: Collection<String>) = isEmpty() || any(values::contains)
 
 @Serializable
 data class ConditionProgress(
@@ -32,6 +55,8 @@ data class ConditionProgress(
 @Serializable
 sealed interface GoalCondition {
     fun tracks(kind: FactKind, value: String): Boolean
+
+    fun allows(context: FactContext) = true
 
     fun advance(current: ConditionProgress, value: String, amount: Int): ConditionProgress
 
@@ -70,14 +95,15 @@ data object PlaceholderCondition : GoalCondition {
 @SerialName("visit")
 data class VisitCondition(
     val regions: List<String>,
+    // subset count
+    val amount: Int? = null,
 ) : GoalCondition {
     override fun tracks(kind: FactKind, value: String) = kind == FactKind.REGION_ENTER && value in regions
     override fun advance(current: ConditionProgress, value: String, amount: Int) = current.copy(values = current.values + value)
-    override fun isMet(progress: ConditionProgress) = progress.values.containsAll(regions)
     override fun describe(progress: ConditionProgress) =
-        "Visited ${progress.values.size}/${regions.size}: ${regions.joinToString { if (it in progress.values) "✔$it" else it }}"
-    override val label get() = if (regions.size == 1) "Visit ${regions.single()}" else "Visit ${regions.size} places"
-    override val target get() = regions.size
+        "Visited ${tally(progress)}: ${regions.joinToString { if (it in progress.values) "✔$it" else it }}"
+    override val label get() = if (regions.size == 1) "Visit ${regions.single()}" else "Visit $target places"
+    override val target get() = amount ?: regions.size
     override fun current(progress: ConditionProgress) = progress.values.count { it in regions }
 }
 
@@ -99,13 +125,19 @@ data class CraftCondition(
 @Serializable
 @SerialName("kill")
 data class KillCondition(
-    val mob: String,
+    val mob: String? = null,
+    val mobs: List<String> = emptyList(),
+    val weapons: List<String> = emptyList(),
+    val regions: List<String> = emptyList(),
     val amount: Int = 1,
 ) : GoalCondition {
-    override fun tracks(kind: FactKind, value: String) = kind == FactKind.KILL && value == mob
+    private val names get() = (listOfNotNull(mob) + mobs).joinToString()
+
+    override fun tracks(kind: FactKind, value: String) = kind == FactKind.KILL && (value == mob || value in mobs)
+    override fun allows(context: FactContext) = weapons.allowsAny(context.weapons) && regions.allowsAny(context.regions)
     override fun advance(current: ConditionProgress, value: String, amount: Int) = current.copy(count = current.count + 1)
-    override fun describe(progress: ConditionProgress) = "Killed ${tally(progress)} $mob"
-    override val label get() = "Kill $mob"
+    override fun describe(progress: ConditionProgress) = "Killed ${tally(progress)} $names"
+    override val label get() = "Kill $names"
     override val target get() = amount
 }
 

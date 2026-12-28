@@ -5,6 +5,7 @@ import com.mineinabyss.geary.actions.ActionGroupContext
 import com.mineinabyss.geary.actions.ActionsCancelledException
 import com.mineinabyss.geary.actions.Tasks
 import com.mineinabyss.geary.actions.execute
+import com.mineinabyss.geary.datatypes.GearyEntity
 import com.mineinabyss.geary.papermc.tracking.entities.toGeary
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -17,7 +18,12 @@ fun actionContext(player: Player, environment: Map<String, Any?> = emptyMap()) =
         register(PLAYER_KEY, player)
     }
 
-val ActionGroupContext.player: Player? get() = environment[PLAYER_KEY] as? Player ?: entity?.get<Player>()
+val ActionGroupContext.player: Player?
+    get() = when (val player = environment[PLAYER_KEY]) {
+        is Player -> player
+        is GearyEntity -> player.get<Player>()
+        else -> entity?.get<Player>()
+    }
 
 fun Tasks.runIn(context: ActionGroupContext) = runCatching {
     execute(context)

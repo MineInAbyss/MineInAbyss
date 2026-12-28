@@ -5,26 +5,22 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import com.mineinabyss.dependencies.get
 import com.mineinabyss.dependencies.module
-import com.mineinabyss.dependencies.new
 import com.mineinabyss.dependencies.single
 import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.goals.ConditionProgress
-import com.mineinabyss.features.goals.goalListener.ClimbFactListener
-import com.mineinabyss.features.goals.goalListener.GoalListener
 import com.mineinabyss.features.goals.repository.GoalCache
 import com.mineinabyss.features.goals.repository.GoalRepository
+import com.mineinabyss.features.goals.trackGoals
 import com.mineinabyss.features.helpers.loaded
 import com.mineinabyss.idofront.Idofront
 import com.mineinabyss.idofront.commands.brigadier.Args
 import com.mineinabyss.idofront.commands.brigadier.suggests
 import com.mineinabyss.idofront.datastore.setupDataStore
 import com.mineinabyss.idofront.features.get
-import com.mineinabyss.idofront.features.listeners
 import com.mineinabyss.idofront.features.mainCommand
 import com.mineinabyss.idofront.features.singleConfig
 import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
-import org.bukkit.Bukkit
 
 val questManager: QuestManager? get() = loaded(QuestFeature)
 
@@ -44,10 +40,7 @@ val QuestFeature = module("quests") {
         }
     }
     Idofront.setupDataStore(QuestStore)
-    listeners(GoalListener(get<QuestManager>().repository, get<QuestConfig>().itemCategories))
-    if (Bukkit.getPluginManager().isPluginEnabled("StaminaClimb")) {
-        listeners(new(::ClimbFactListener))
-    }
+    trackGoals(get<QuestManager>().repository, get<QuestConfig>().itemCategories)
 }.mainCommand {
     "quests" {
         description = "Commands for quests"

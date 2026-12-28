@@ -5,28 +5,21 @@ import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import com.mineinabyss.dependencies.get
 import com.mineinabyss.dependencies.module
-import com.mineinabyss.dependencies.new
 import com.mineinabyss.dependencies.single
 import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.goals.dataStore.GoalStore
-import com.mineinabyss.features.goals.goalListener.ClimbFactListener
-import com.mineinabyss.features.goals.goalListener.GoalListener
 import com.mineinabyss.features.goals.repository.GoalCache
 import com.mineinabyss.features.goals.repository.GoalRepository
-import com.mineinabyss.geary.papermc.spawning.locations.RegionService
 import com.mineinabyss.idofront.Idofront
 import com.mineinabyss.idofront.commands.brigadier.Args
 import com.mineinabyss.idofront.commands.brigadier.suggests
 import com.mineinabyss.idofront.datastore.setupDataStore
 import com.mineinabyss.idofront.features.get
-import com.mineinabyss.idofront.features.listeners
 import com.mineinabyss.idofront.features.mainCommand
 import com.mineinabyss.idofront.features.singleConfig
 import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
-import com.mineinabyss.idofront.plugin.Services
-import org.bukkit.Bukkit
 
 val GoalFeature = module("goals") {
     require(get<AbyssFeatureConfig>().goals.enabled) { "Goals feature is disabled" }
@@ -37,11 +30,7 @@ val GoalFeature = module("goals") {
     single { GoalCache() }
     single { GoalRepository(get<GoalsConfig>().goals, get(), GoalStore) }
     Idofront.setupDataStore(GoalStore)
-    listeners(GoalListener(get(), get<GoalsConfig>().itemCategories))
-
-    if (Bukkit.getPluginManager().isPluginEnabled("StaminaClimb")) {
-        listeners(new(::ClimbFactListener))
-    }
+    trackGoals(get(), get<GoalsConfig>().itemCategories)
 }.mainCommand {
     "goals" {
         val goalIdArg = { Args.string().suggests { suggestFiltering(get<GoalsConfig>().goals.map { it.id }) } }
@@ -58,10 +47,7 @@ val GoalFeature = module("goals") {
         }
         "regions" {
             executes.asPlayer {
-                val service = Services.getOrNull<RegionService>()
-                    ?: fail("RegionService not registered, is Geary's locations feature loaded?")
-                sender.info("Known regions (${service.regionIds.size}): ${service.regionIds.joinToString().ifEmpty { "none" }}")
-                sender.info("You are inside: ${service.regionsAt(player.location).joinToString().ifEmpty { "none" }}")
+                sender.info("You are inside: ${GoalRegions.at(player.location).joinToString().ifEmpty { "none" }}")
             }
         }
         "unlock" {

@@ -71,7 +71,7 @@ dependencies {
     compileOnly(miaLibs.minecraft.plugin.shopkeepers)
     compileOnly("org.aselstudios:LuxDialoguesAPI:4.1.4-MIA")
     compileOnly(miaLibs.minecraft.plugin.mythic.dist)
-    compileOnly("com.mineinabyss:stamina-climb:0.25.1-dev.2")
+    compileOnly("com.mineinabyss:stamina-climb:0.25.1-dev.11")
     compileOnly("net.coreprotect:coreprotect:25.0") { isTransitive = false }
     compileOnly(miaLibs.emojy)
 

@@ -44,6 +44,7 @@ class AdvancementManager(
     fun reset(player: Player, advancement: Advancement) {
         repository.resetGoal(player, advancement.toGoal())
         revokeVanilla(player, advancement.id)
+        repository.seedCurrentRegions(player)
     }
 
     /** Also stops the advancements after it that are not completed yet */
