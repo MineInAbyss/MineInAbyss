@@ -52,8 +52,9 @@ val AdvancementsFeature = module("advancements") {
     val screenRedirect = AdvancementScreenRedirect(plugin as JavaPlugin, get())
 
     Idofront.setupDataStore(AdvancementStore)
+    repository.isUnlocked = { player, goal -> manager.isUnlocked(player, goal.id) }
     repository.onComplete = manager::onComplete
-    trackGoals(repository, get<AdvancementsConfig>().itemCategories, manager::startUnlocked)
+    trackGoals(repository, get<AdvancementsConfig>().itemCategories, manager::onLoaded)
     listeners(vanilla, screenRedirect)
     screenRedirect.register()
     launch {
@@ -96,7 +97,7 @@ val AdvancementsFeature = module("advancements") {
             executes.asPlayer().args("advancement" to advancementArg()) { advancement ->
                 val manager = get<AdvancementManager>()
                 val state = when (manager.stateOf(player, advancement.id)) {
-                    NodeState.LOCKED -> fail("Advancement ${advancement.name} not started${advancement.requiresText}")
+                    NodeState.LOCKED -> ", locked${advancement.requiresText}"
                     NodeState.IN_PROGRESS -> ""
                     NodeState.COMPLETED -> " (completed)"
                 }

@@ -14,7 +14,7 @@ data class Goal(
     val conditions: List<GoalCondition> = emptyList(),
 ) {
 
-    fun validate(progress: GoalProgress): Boolean = conditions.withIndex().all { (i, condition) ->
+    fun validate(progress: GoalProgress): Boolean = conditions.isNotEmpty() && conditions.withIndex().all { (i, condition) ->
         condition.isMet(progress.conditions[i] ?: ConditionProgress())
     }
 

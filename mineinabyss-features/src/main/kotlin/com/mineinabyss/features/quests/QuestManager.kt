@@ -1,5 +1,8 @@
 package com.mineinabyss.features.quests
 
+import com.mineinabyss.features.goals.ItemCategories
+import com.mineinabyss.features.goals.goalListener.countHeld
+import com.mineinabyss.features.goals.goalListener.recordHeld
 import com.mineinabyss.features.goals.repository.GoalRepository
 import com.mineinabyss.features.helpers.luckPerms
 import com.mineinabyss.idofront.messaging.error
@@ -16,6 +19,8 @@ class QuestManager(
     val config: QuestConfig,
     val repository: GoalRepository,
 ) {
+    private val categories = ItemCategories(config.itemCategories)
+
     fun state(player: Player, questId: String): QuestState {
         val progress = repository.progress(player, questId) ?: return QuestState.NOT_STARTED
         return when {
@@ -34,6 +39,7 @@ class QuestManager(
             else -> {
                 repository.startGoal(player, quest.toGoal())
                 repository.seedCurrentRegions(player)
+                repository.recordHeld(player, player.countHeld(categories))
             }
         }
     }

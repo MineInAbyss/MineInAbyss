@@ -20,6 +20,9 @@ class GoalRepository(
     private val cache: GoalCache,
     private val store: GoalProgressStore,
 ) {
+    /** Goals that are not unlocked yet still gain progress, they complete through [completeReady] */
+    var isUnlocked: (Player, Goal) -> Boolean = { _, _ -> true }
+
     var onComplete: (Player, Goal) -> Unit = onComplete@{ player, goal ->
         player.success("Goal completed: ${goal.name}") //TODO proper completion notification/rewards
 
@@ -50,16 +53,23 @@ class GoalRepository(
         return true // tracking start
     }
 
+    /** Nothing is stored until a goal has progress */
+    fun trackAll(player: Player) = goals.forEach { cache.putIfAbsent(player, it.id, GoalProgress()) }
+
     fun forceComplete(player: Player, goal: Goal) {
         val current = cache[player, goal.id]
         if (current?.completed == true) return
-        val progress = (current ?: GoalProgress())
-            .copy(completed = true, completionTime = Clock.System.now())
-        persist(player, goal.id, progress)
-        complete(player, goal)
+        complete(player, goal, current ?: GoalProgress())
     }
 
-    private fun complete(player: Player, goal: Goal) {
+    fun completeReady(player: Player) = inProgress(player).forEach { goal ->
+        // Completing one can already have completed another
+        val progress = cache[player, goal.id]?.takeUnless { it.completed } ?: return@forEach
+        if (goal.validate(progress) && isUnlocked(player, goal)) complete(player, goal, progress)
+    }
+
+    private fun complete(player: Player, goal: Goal, progress: GoalProgress) {
+        persist(player, goal.id, progress.copy(completed = true, completionTime = Clock.System.now()))
         onComplete(player, goal)
         recordFact(player, FactKind.COMPLETE, goal.id)
     }
@@ -109,9 +119,10 @@ class GoalRepository(
         updateProgress(player, goal) { progress ->
             val updated = progress.conditions.toMutableMap()
             goal.conditions.forEachIndexed { i, condition ->
-                if (!condition.allows(context)) return@forEachIndexed
+                val current = updated[i] ?: ConditionProgress()
+                if (condition.isMet(current) || !condition.allows(context)) return@forEachIndexed
                 val matched = values.firstOrNull { condition.tracks(kind, it) } ?: return@forEachIndexed
-                updated[i] = condition.advance(updated[i] ?: ConditionProgress(), matched, amount)
+                updated[i] = condition.advance(current, matched, amount)
             }
             progress.copy(conditions = updated)
         }
@@ -125,16 +136,10 @@ class GoalRepository(
     fun updateProgress(player: Player, goal: Goal, update: (GoalProgress) -> GoalProgress) {
         val current = cache[player, goal.id] ?: return
         if (current.completed) return
-        var updated = update(current)
+        val updated = update(current)
         if (updated == current) return
-        val nowCompleted = goal.validate(updated)
-        if (nowCompleted)  {
-            updated = updated.copy(completed = true, completionTime = Clock.System.now())
-        }
-        persist(player, goal.id, updated)
-        if (nowCompleted)  {
-            complete(player, goal)
-        }
+        if (goal.validate(updated) && isUnlocked(player, goal)) complete(player, goal, updated)
+        else persist(player, goal.id, updated)
     }
 
     // Store progress on db

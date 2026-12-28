@@ -17,13 +17,13 @@ class ItemGainListener(
     private val repository: GoalRepository,
     private val categories: ItemCategories,
 ) : Listener {
-    private class Held(val items: Map<String, Int>, val categories: Map<String, Int>)
-
     private val held = HashMap<UUID, Held>()
     private val pending = HashSet<UUID>()
 
     fun startTracking(player: Player) {
-        held[player.uniqueId] = player.count()
+        val now = player.countHeld(categories)
+        held[player.uniqueId] = now
+        repository.recordHeld(player, now)
     }
 
     @EventHandler
@@ -43,30 +43,35 @@ class ItemGainListener(
 
     private fun update(player: Player) {
         val before = held[player.uniqueId] ?: return
-        val now = player.count()
+        val now = player.countHeld(categories)
         held[player.uniqueId] = now
-        gained(before.items, now.items).forEach { (id, amount) -> repository.recordFact(player, FactKind.PICKUP, id, amount) }
-        gained(before.categories, now.categories).forEach { (id, amount) -> repository.recordFact(player, FactKind.CATEGORY_PICKUP, id, amount) }
-    }
-
-    private fun Player.count(): Held {
-        val items = HashMap<String, Int>()
-        val inCategories = HashMap<String, Int>()
-        heldStacks().forEach { stack ->
-            val ids = stack.itemFactIds(world)
-            ids.forEach { items.merge(it, stack.amount, Int::plus) }
-            categories.categoriesOf(ids).forEach { inCategories.merge(it, stack.amount, Int::plus) }
-        }
-        return Held(items, inCategories)
-    }
-
-    private fun Player.heldStacks(): List<ItemStack> {
-        val grid = (openInventory.topInventory as? CraftingInventory)?.matrix.orEmpty()
-        return (inventory.contents.toList() + itemOnCursor + grid).filterNotNull().filterNot { it.isEmpty }
-    }
-
-    companion object {
-        fun gained(before: Map<String, Int>, now: Map<String, Int>): Map<String, Int> =
-            now.mapValues { (id, amount) -> amount - (before[id] ?: 0) }.filterValues { it > 0 }
+        repository.recordHeld(player, now, before)
     }
 }
+
+class Held(val items: Map<String, Int>, val categories: Map<String, Int>)
+
+/** Records how many of each item [player] holds now, leaving out the ones that are the same as [before] */
+fun GoalRepository.recordHeld(player: Player, now: Held, before: Held? = null) {
+    changed(before?.items.orEmpty(), now.items).forEach { (id, amount) -> recordFact(player, FactKind.PICKUP, id, amount) }
+    changed(before?.categories.orEmpty(), now.categories).forEach { (id, amount) -> recordFact(player, FactKind.CATEGORY_PICKUP, id, amount) }
+}
+
+fun Player.countHeld(categories: ItemCategories): Held {
+    val items = HashMap<String, Int>()
+    val inCategories = HashMap<String, Int>()
+    heldStacks().forEach { stack ->
+        val ids = stack.itemFactIds(world)
+        ids.forEach { items.merge(it, stack.amount, Int::plus) }
+        categories.categoriesOf(ids).forEach { inCategories.merge(it, stack.amount, Int::plus) }
+    }
+    return Held(items, inCategories)
+}
+
+private fun Player.heldStacks(): List<ItemStack> {
+    val grid = (openInventory.topInventory as? CraftingInventory)?.matrix.orEmpty()
+    return (inventory.contents.toList() + itemOnCursor + grid).filterNotNull().filterNot { it.isEmpty }
+}
+
+private fun changed(before: Map<String, Int>, now: Map<String, Int>) =
+    (before.keys + now.keys).associateWith { now[it] ?: 0 }.filter { (id, amount) -> amount != (before[id] ?: 0) }
