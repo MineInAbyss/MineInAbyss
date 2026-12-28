@@ -30,6 +30,11 @@ interface TutorialContext {
     val tutorialEntities: Long2ObjectOpenHashMap<ObjectArrayList<TutorialEntity>>
     val entry: TutorialRegion
     val exit: TutorialRegion
+    val instances: TutorialInstances?
+
+    fun enter(player: Player) {
+        instances?.enter(player, entry.target) ?: player.teleportAsync(entry.target.toLocation(player.world))
+    }
 }
 
 @Serializable
@@ -38,6 +43,7 @@ data class Tutorial(
     val tutorialEntities: List<TutorialEntity> = listOf(),
     val start: TutorialRegion = TutorialRegion(),
     val end: TutorialRegion = TutorialRegion(),
+    @EncodeDefault(NEVER) val instances: TutorialInstancesConfig? = null,
 )
 
 @Serializable

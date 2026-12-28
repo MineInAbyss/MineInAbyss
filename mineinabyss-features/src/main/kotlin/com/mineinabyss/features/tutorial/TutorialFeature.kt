@@ -3,9 +3,12 @@ package com.mineinabyss.features.tutorial
 import com.mineinabyss.dependencies.*
 import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.helpers.ClientEntities
+import com.mineinabyss.idofront.features.get
 import com.mineinabyss.idofront.features.listeners
+import com.mineinabyss.idofront.features.mainCommand
 import com.mineinabyss.idofront.features.requirePlugins
 import com.mineinabyss.idofront.features.singleConfig
+import com.mineinabyss.idofront.messaging.info
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import org.bukkit.Chunk
@@ -28,6 +31,7 @@ val TutorialFeature: DI.Module = module("tutorial") {
 
             override val entry: TutorialRegion = config.start
             override val exit: TutorialRegion = config.end
+            override val instances: TutorialInstances? = config.instances?.let { TutorialInstances(it, tutorialEntities) }
         }
     }.value
 
@@ -40,6 +44,21 @@ val TutorialFeature: DI.Module = module("tutorial") {
     addCloseable {
         context.tutorialEntities.values.flatten().groupBy({ it.location.world }, { it.id }).forEach { (world, ids) ->
             world.players.forEach { ClientEntities.remove(it, ids) }
+        }
+        context.instances?.close()
+    }
+}.mainCommand {
+    "tutorial" {
+        description = "Manages the copies of the tutorial"
+        "enter" {
+            executes.asPlayer { get<TutorialContext>().enter(player) }
+        }
+        "list" {
+            executes {
+                val counts = get<TutorialContext>().instances?.playerCounts() ?: fail("Tutorial instances are not configured")
+                sender.info("${counts.values.sum()} players in ${counts.size} copies")
+                counts.toSortedMap().forEach { (copy, players) -> sender.info("Copy $copy: $players") }
+            }
         }
     }
 }
