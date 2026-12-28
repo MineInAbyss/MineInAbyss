@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import net.kyori.adventure.key.Key
 import net.minecraft.network.protocol.common.ClientboundPostEffectsPacket
 import net.minecraft.resources.Identifier
+import org.bukkit.Fluid
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -21,6 +22,7 @@ import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Player
 
 private val AIR = Material.AIR.createBlockData()
+private val WATER = Material.WATER.createBlockData()
 
 /** Attack, interact and arm swing all arrive for one click */
 private const val CLICK_DEBOUNCE_MILLIS = 150
@@ -59,7 +61,7 @@ class OverlaySession(
     private val lingering = mutableListOf<PlaneElement>()
     private var shownContent: Any? = null
     private var lastClick = 0L
-    private val fakes = cleared.associateWith { AIR }.toMutableMap()
+    private val fakes = cleared.associateWith(::emptied).toMutableMap()
 
     fun close() = Overlays.close(player)
 
@@ -119,7 +121,10 @@ class OverlaySession(
     }
 
     /** Cleared blocks are air for this player, so they can hold a fake block like real air */
-    fun canFake(block: Block) = block.type.isAir || block in cleared
+    fun canFake(block: Block) = block.type.isAir || block in cleared && emptied(block) == AIR
+
+    /** Air in place of a waterlogged block would leave a hole in the water, with its walls drawn over the page */
+    private fun emptied(block: Block) = if (block.world.getFluidData(block.location).fluidType == Fluid.EMPTY) AIR else WATER
 
     fun fake(block: Block, data: BlockData) {
         fakes[block] = data
@@ -127,7 +132,7 @@ class OverlaySession(
     }
 
     fun unfake(block: Block) {
-        if (block in cleared) return fake(block, AIR)
+        if (block in cleared) return fake(block, emptied(block))
         fakes.remove(block)
         player.sendBlockChange(block.location, block.blockData)
     }
