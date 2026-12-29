@@ -8,8 +8,8 @@ import com.mineinabyss.deeperworld.sections.inSectionOverlap
 import com.mineinabyss.deeperworld.sections.inSectionTransition
 import com.mineinabyss.deeperworld.sections.withSection
 import com.mineinabyss.features.abyss
+import com.mineinabyss.features.helpers.hideArmor
 import com.mineinabyss.features.helpers.hideHands
-import com.mineinabyss.features.helpers.sendTransparentSlots
 import com.mineinabyss.idofront.plugin.Plugins
 import com.mineinabyss.idofront.time.inWholeTicks
 import kotlinx.coroutines.delay
@@ -31,8 +31,6 @@ internal const val TICKS_PER_SECOND = 20.0
 private const val GROUND_SEARCH = 0.6
 private val HIDDEN_KEY = NamespacedKey("mineinabyss", "cinematic/hidden")
 private val BODY_REHIDE = 1.seconds
-// Armor slots of the player's own inventory menu, head to feet
-private val ARMOR_SLOTS = 5..8
 private val BODY_INVISIBILITY = PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false, false)
 
 internal fun Duration.tickCount() = inWholeTicks.toInt().coerceAtLeast(1)
@@ -55,7 +53,7 @@ internal fun CinematicSession.hideBody() {
             // An invisibility potion the player already has is left to run out, then replaced by ours
             if (!player.hasPotionEffect(PotionEffectType.INVISIBILITY)) player.addPotionEffect(BODY_INVISIBILITY)
             player.hideHands()
-            player.sendTransparentSlots(ARMOR_SLOTS)
+            player.hideArmor()
             delay(BODY_REHIDE)
         }
     }

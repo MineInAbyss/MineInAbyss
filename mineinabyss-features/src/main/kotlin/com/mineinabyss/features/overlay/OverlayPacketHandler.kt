@@ -2,6 +2,7 @@ package com.mineinabyss.features.overlay
 
 import com.github.shynixn.mccoroutine.bukkit.launch
 import com.mineinabyss.features.abyss
+import com.mineinabyss.features.helpers.ARMOR_SLOTS
 import com.mineinabyss.features.helpers.HAND_SLOTS
 import com.mineinabyss.features.helpers.TitleItem
 import com.mineinabyss.features.helpers.hidden
@@ -71,7 +72,7 @@ class OverlayPacketHandler(private val player: Player) : ChannelDuplexHandler() 
         is ClientboundPostEffectsPacket -> msg.postEffects.singleOrNull() != session?.shownEffect
         is ClientboundUpdateMobEffectPacket -> msg.entityId == entityId
         is ClientboundContainerSetContentPacket -> msg.containerId == inventoryId
-        is ClientboundContainerSetSlotPacket -> msg.containerId == inventoryId && msg.slot in HAND_SLOTS && !ItemStack.matches(msg.item, hiddenItem)
+        is ClientboundContainerSetSlotPacket -> msg.containerId == inventoryId && (msg.slot in HAND_SLOTS || msg.slot in ARMOR_SLOTS) && !ItemStack.matches(msg.item, hiddenItem)
         is ClientboundSetPlayerInventoryPacket -> true
         else -> false
     }

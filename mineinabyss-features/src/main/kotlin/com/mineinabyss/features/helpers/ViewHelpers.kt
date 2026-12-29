@@ -31,6 +31,8 @@ import kotlin.time.toJavaDuration
 
 // Hotbar and offhand slots of the player's own inventory menu
 internal val HAND_SLOTS = 36..45
+// Armor slots of the player's own inventory menu, head to feet
+internal val ARMOR_SLOTS = 5..8
 
 // Entity keeps both of these protected
 private const val SHARED_FLAGS_ID = 0
@@ -60,6 +62,9 @@ fun Player.releaseCameraDistance(key: NamespacedKey) = releaseAttribute(Attribut
 
 // The first person hand still renders with a foreign camera
 fun Player.hideHands() = sendTransparentSlots(HAND_SLOTS)
+
+// The client draws the camera overlay of its own equipment through a foreign camera too
+fun Player.hideArmor() = sendTransparentSlots(ARMOR_SLOTS)
 
 fun Player.viewThrough(entity: Entity) {
     toNMS().connection.send(ClientboundSetCameraPacket(entity.toNMS()))
