@@ -31,12 +31,10 @@ class AdvancementManager(
     fun complete(player: Player, advancement: Advancement) = repository.forceComplete(player, advancement.toGoal())
 
     fun reset(player: Player, advancement: Advancement) {
-        repository.resetGoal(player, advancement.toGoal())
-        vanilla.revoke(player, advancement.id)
+        revoke(player, advancement)
         repository.seedCurrentRegions(player)
     }
 
-    /** The advancements after it keep their progress */
     fun revoke(player: Player, advancement: Advancement) {
         repository.resetGoal(player, advancement.toGoal())
         vanilla.revoke(player, advancement.id)

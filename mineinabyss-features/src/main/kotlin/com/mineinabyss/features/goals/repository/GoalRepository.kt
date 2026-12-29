@@ -57,9 +57,8 @@ class GoalRepository(
     fun trackAll(player: Player) = goals.forEach { cache.putIfAbsent(player, it.id, GoalProgress()) }
 
     fun forceComplete(player: Player, goal: Goal) {
-        val current = cache[player, goal.id]
-        if (current?.completed == true) return
-        complete(player, goal, current ?: GoalProgress())
+        val current = cache[player, goal.id] ?: GoalProgress()
+        if (!current.completed) complete(player, goal, current)
     }
 
     fun completeReady(player: Player) = inProgress(player).forEach { goal ->

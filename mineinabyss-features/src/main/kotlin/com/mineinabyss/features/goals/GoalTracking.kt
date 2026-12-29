@@ -24,6 +24,7 @@ fun MutableDI.trackGoals(
     val gains = ItemGainListener(repository, categories)
 
     listeners(ticker, gains, GoalListener(repository, categories) { player ->
+        // Can start tracking goals, and facts only count for goals that are tracked
         onLoaded(player)
         gains.startTracking(player)
         repository.recordFact(player, FactKind.JOIN)

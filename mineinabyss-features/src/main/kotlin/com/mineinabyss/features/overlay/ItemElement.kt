@@ -15,10 +15,7 @@ import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 
-/**
- * An item as tall as its placement
- * @property light Light level it is shown in, from 0 to 15
- */
+/** An item as tall as its placement */
 class ItemElement(
     id: String,
     private val item: ItemStack,

@@ -19,7 +19,6 @@ import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import org.bukkit.inventory.ItemType
 
 /**
  * The toasts hang under a root without a display, which keeps them out of the vanilla advancement screen.
@@ -38,11 +37,11 @@ class VanillaAdvancements(private val config: AdvancementsConfig, map: Advanceme
     @EventHandler
     fun ServerResourcesReloadedEvent.onReload() = register()
 
-    // The client shows no toast for what the first packet after joining lists as done
     fun award(player: Player, id: String) {
         val toast = Bukkit.getAdvancement(keyOf(id)) ?: return
         abyss.launch {
-            delay(TOAST_DELAY)
+            // The client shows no toast for what the first packet after joining lists as done
+            delay(5.ticks)
             if (player.isConnected) player.getAdvancementProgress(toast).awardCriteria(CRITERION)
         }
     }
@@ -98,14 +97,13 @@ class VanillaAdvancements(private val config: AdvancementsConfig, map: Advanceme
     private fun icon(node: MapNode?): JsonObject {
         val item = node?.item?.toItemStackOrNull()
         return buildJsonObject {
-            put("id", (item?.type?.key ?: ItemType.PAPER.key).asString())
+            put("id", item?.type?.key?.asString() ?: "minecraft:paper")
             item?.getData(DataComponentTypes.ITEM_MODEL)?.let { putJsonObject("components") { put("minecraft:item_model", it.asString()) } }
         }
     }
 
     private companion object {
         const val CRITERION = "completed"
-        val TOAST_DELAY = 5.ticks
         val ROOT = keyOf("root")
         val EMPTY_TAB = keyOf("empty_tab")
 

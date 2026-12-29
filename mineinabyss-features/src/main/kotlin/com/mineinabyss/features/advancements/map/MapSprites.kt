@@ -46,25 +46,16 @@ private val LOCKED_TINT = TextColor.color(0x7a7a7a)
 private val IN_PROGRESS_TINT = TextColor.color(0xb8b8b8)
 private const val UNEARNED_LIGHT = 10
 
-private val NodeFrame.size
-    get() = PIXEL * when (this) {
-        NodeFrame.TANGENT -> 68
-        NodeFrame.BASE -> 96
-        NodeFrame.SKILL, NodeFrame.SPECIAL -> 112
-        NodeFrame.MILESTONE -> 128
-    }
-private val NodeFrame.iconSize
-    get() = PIXEL * when (this) {
-        NodeFrame.MILESTONE -> 64
-        NodeFrame.SKILL, NodeFrame.TANGENT -> 32
-        else -> 48
-    }
+/** In pixels */
+private class NodeSizes(val art: Int, val icon: Int, val question: Int)
 
-private val NodeFrame.questionSize
-    get() = PIXEL * when (this) {
-        NodeFrame.TANGENT -> 56
-        NodeFrame.MILESTONE -> 92
-        else -> 80
+private val NodeFrame.sizes
+    get() = when (this) {
+        NodeFrame.BASE -> NodeSizes(art = 96, icon = 48, question = 80)
+        NodeFrame.SKILL -> NodeSizes(art = 112, icon = 32, question = 80)
+        NodeFrame.TANGENT -> NodeSizes(art = 68, icon = 32, question = 56)
+        NodeFrame.SPECIAL -> NodeSizes(art = 112, icon = 48, question = 80)
+        NodeFrame.MILESTONE -> NodeSizes(art = 128, icon = 64, question = 92)
     }
 
 private fun square(at: Point, size: Double, depth: Double) = Placement(at.x, at.y, size / LAYOUT.aspect, size, depth)
@@ -103,11 +94,11 @@ internal class NodeSprite(
 ) : SpriteElement(
     id,
     Emotes.get(if (concealed) "advancement_questionmark" else artOf(frame, state)),
-    square(at, if (concealed) frame.questionSize else frame.size, FRAME_DEPTH),
+    square(at, PIXEL * if (concealed) frame.sizes.question else frame.sizes.art, FRAME_DEPTH),
     if (concealed) null else tintOf(state),
 ) {
     private val icon = item?.takeUnless { concealed }?.toItemStackOrNull()?.let {
-        ItemElement(id, it, square(at, frame.iconSize, ICON_DEPTH), if (state == NodeState.COMPLETED) 15 else UNEARNED_LIGHT)
+        ItemElement(id, it, square(at, PIXEL * frame.sizes.icon, ICON_DEPTH), light = if (state == NodeState.COMPLETED) 15 else UNEARNED_LIGHT)
     }
     val elements = listOfNotNull(this, icon)
 

@@ -20,11 +20,7 @@ class ItemGainListener(
     private val held = HashMap<UUID, Held>()
     private val pending = HashSet<UUID>()
 
-    fun startTracking(player: Player) {
-        val now = player.countHeld(categories)
-        held[player.uniqueId] = now
-        repository.recordHeld(player, now)
-    }
+    fun startTracking(player: Player) = update(player, before = Held())
 
     @EventHandler
     fun PlayerQuitEvent.onQuit() {
@@ -37,24 +33,22 @@ class ItemGainListener(
         val player = player
         nextTick {
             pending -= player.uniqueId
-            update(player)
+            update(player, before = held[player.uniqueId] ?: return@nextTick)
         }
     }
 
-    private fun update(player: Player) {
-        val before = held[player.uniqueId] ?: return
+    private fun update(player: Player, before: Held) {
         val now = player.countHeld(categories)
         held[player.uniqueId] = now
         repository.recordHeld(player, now, before)
     }
 }
 
-class Held(val items: Map<String, Int>, val categories: Map<String, Int>)
+class Held(val items: Map<String, Int> = emptyMap(), val categories: Map<String, Int> = emptyMap())
 
-/** Records how many of each item [player] holds now, leaving out the ones that are the same as [before] */
-fun GoalRepository.recordHeld(player: Player, now: Held, before: Held? = null) {
-    changed(before?.items.orEmpty(), now.items).forEach { (id, amount) -> recordFact(player, FactKind.PICKUP, id, amount) }
-    changed(before?.categories.orEmpty(), now.categories).forEach { (id, amount) -> recordFact(player, FactKind.CATEGORY_PICKUP, id, amount) }
+fun GoalRepository.recordHeld(player: Player, now: Held, before: Held = Held()) {
+    changed(before.items, now.items).forEach { (id, amount) -> recordFact(player, FactKind.PICKUP, id, amount) }
+    changed(before.categories, now.categories).forEach { (id, amount) -> recordFact(player, FactKind.CATEGORY_PICKUP, id, amount) }
 }
 
 fun Player.countHeld(categories: ItemCategories): Held {
@@ -74,4 +68,4 @@ private fun Player.heldStacks(): List<ItemStack> {
 }
 
 private fun changed(before: Map<String, Int>, now: Map<String, Int>) =
-    (before.keys + now.keys).associateWith { now[it] ?: 0 }.filter { (id, amount) -> amount != (before[id] ?: 0) }
+    (before.keys + now.keys).filter { before[it] != now[it] }.associateWith { now[it] ?: 0 }

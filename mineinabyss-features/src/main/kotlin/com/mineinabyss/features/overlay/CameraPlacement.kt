@@ -57,10 +57,10 @@ fun placeCamera(player: Player, screen: OverlayScreen, fixedEye: Location?): Cam
         yaw = snapToPacketAngle(yaw)
         // Mannequins and fixed item displays stand upright, so any camera pitch shows them tilted
         pitch = 0f
-        if (fixedEye == null) y = sunken(this)
     }
     if (fixedEye != null) return placement(PlaneView(snappedToFovGrid(natural), 1.0, screen.layout), emptyList())
 
+    natural.y = sunken(natural)
     val eyeCell = listOf(natural.block).filter(::clearable)
     val view = fitted(snappedToFovGrid(natural), eyeCell)
     if (view.fit >= CRAMPED_FIT) return placement(view, eyeCell)
@@ -113,9 +113,8 @@ private fun surfaceAbove(eye: Location): Double {
 private fun sunken(eye: Location): Double {
     val surface = surfaceAbove(eye)
     if (eye.y >= surface) return eye.y
-    val floor = eye.world.rayTraceBlocks(eye, BlockFace.DOWN.direction, SURFACE_CLEARANCE, FluidCollisionMode.NEVER, true)?.hitPosition?.y
-    val deepest = floor?.let { (surface + it) / 2 } ?: Double.NEGATIVE_INFINITY
-    return minOf(eye.y, maxOf(surface - SURFACE_CLEARANCE, deepest))
+    val floor = eye.world.rayTraceBlocks(eye, BlockFace.DOWN.direction, SURFACE_CLEARANCE, FluidCollisionMode.NEVER, true)?.hitPosition?.y ?: Double.NEGATIVE_INFINITY
+    return minOf(eye.y, maxOf(surface - SURFACE_CLEARANCE, (surface + floor) / 2))
 }
 
 private fun snapToFovGrid(v: Double) = (floor(v * FOV_GRID) + 0.5) / FOV_GRID
