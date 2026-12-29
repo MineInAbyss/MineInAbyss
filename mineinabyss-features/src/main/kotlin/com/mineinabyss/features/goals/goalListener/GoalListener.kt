@@ -58,9 +58,7 @@ class GoalListener(
     fun PlayerQuitEvent.onQuit() = repository.unloadPlayer(player)
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    fun CraftItemEvent.onCraft() {
-        recordCraft(inventory.result ?: recipe.result)
-    }
+    fun CraftItemEvent.onCraft() = recordCraft(inventory.result ?: recipe.result)
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun SmithItemEvent.onSmith() {

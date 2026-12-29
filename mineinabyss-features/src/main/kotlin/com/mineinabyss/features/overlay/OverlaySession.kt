@@ -120,7 +120,7 @@ class OverlaySession(
         fakes.forEach { (block, data) -> player.sendBlockChange(block.location, data) }
     }
 
-    /** Cleared blocks are air for this player, so they can hold a fake block like real air */
+    /** Cleared blocks without water are air for this player, so they can hold a fake block like real air */
     fun canFake(block: Block) = block.type.isAir || block in cleared && emptied(block) == AIR
 
     /** Air in place of a waterlogged block would leave a hole in the water, with its walls drawn over the page */
@@ -182,7 +182,7 @@ class OverlaySession(
 
     private fun place(old: List<PlaneElement>, new: List<PlaneElement>, view: PlaneView) = old.toMutableList().also { spare ->
         new.forEach { element ->
-            // Adopting from itself would drop its own display
+            // It still has its display, which adopting from itself would drop and spawning again would orphan
             if (spare.remove(element) || lingering.remove(element)) return@forEach
             spare.firstOrNull { it.key == element.key && element.adopt(it, view) }?.let(spare::remove) ?: element.spawn(player, view)
         }
