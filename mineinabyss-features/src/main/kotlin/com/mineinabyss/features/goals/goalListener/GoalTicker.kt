@@ -15,7 +15,6 @@ import com.mineinabyss.geary.papermc.spawning.spread_spawn.SpreadSpawnRepository
 import com.mineinabyss.geary.papermc.tracking.entities.toGearyOrNull
 import com.mineinabyss.geary.papermc.tracking.items.inventory.toGeary
 import com.mineinabyss.geary.prefabs.PrefabKey
-import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -33,21 +32,19 @@ class GoalTicker(private val repository: GoalRepository) : Listener {
         secondsNear -= player.uniqueId
     }
 
-    fun tickRegions() = Bukkit.getOnlinePlayers().forEach { player ->
-        if (!repository.isLoaded(player)) return@forEach
+    fun tickRegions(player: Player) {
         val regions = GoalRegions.at(player.location)
         val previous = lastRegions.put(player.uniqueId, regions).orEmpty()
         (regions - previous).forEach { repository.recordFact(player, FactKind.REGION_ENTER, it) }
     }
 
-    suspend fun tickSecond() = Bukkit.getOnlinePlayers().toList().forEach { player ->
-        if (!player.isOnline) return@forEach
+    suspend fun tickSecond(player: Player) {
         val open = repository.openConditions(player)
         if (open.any { it is CheckpointCondition }) checkCheckpoint(player)
         checkMobsNear(player, open.filterIsInstance<SurviveNearCondition>())
 
         val corpses = open.filterIsInstance<FindCorpsesCondition>()
-        if (corpses.isEmpty() && open.none { it is EquipCondition }) return@forEach
+        if (corpses.isEmpty() && open.none { it is EquipCondition }) return
         val equipped = player.equippedFactIds()
         repository.recordFactAny(player, FactKind.EQUIP, equipped)
         corpses.filter { it.items.any(equipped::contains) }.forEach { findCorpses(player, it) }

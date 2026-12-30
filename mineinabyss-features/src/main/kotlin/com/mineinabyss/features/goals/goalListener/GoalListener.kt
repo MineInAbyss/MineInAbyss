@@ -83,7 +83,7 @@ class GoalListener(
         else -> true
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun EntityDeathEvent.onKill() {
         val killer = entity.killer ?: return
         val weapon = if (damageSource.causingEntity == killer) weaponAgainst(killer, damageSource.directEntity, entity) else null

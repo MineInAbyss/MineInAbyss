@@ -113,7 +113,7 @@ private fun surfaceAbove(eye: Location): Double {
 private fun sunken(eye: Location): Double {
     val surface = surfaceAbove(eye)
     if (eye.y >= surface) return eye.y
-    val floor = eye.world.rayTraceBlocks(eye, BlockFace.DOWN.direction, SURFACE_CLEARANCE, FluidCollisionMode.NEVER, true)?.hitPosition?.y ?: Double.NEGATIVE_INFINITY
+    val floor = eye.world.rayTraceBlocks(eye, BlockFace.DOWN.direction, SURFACE_CLEARANCE * 2, FluidCollisionMode.NEVER, true)?.hitPosition?.y ?: Double.NEGATIVE_INFINITY
     return minOf(eye.y, maxOf(surface - SURFACE_CLEARANCE, (surface + floor) / 2))
 }
 
