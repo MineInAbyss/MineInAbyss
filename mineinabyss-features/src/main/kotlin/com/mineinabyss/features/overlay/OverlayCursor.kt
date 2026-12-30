@@ -101,8 +101,12 @@ class OverlayCursor(
         val shownY = aimY.coerceIn(-CURSOR_REACH_Y, CURSOR_REACH_Y)
         x = (0.5 + shownX / (view.layout.scale * view.layout.aspect)).toFloat()
         y = (0.5 + shownY / view.layout.scale).toFloat()
-        horse.turnBack((shownX - aimX) * CURSOR_TURN, (shownY - aimY) * CURSOR_TURN)
+        val back = turnTo(shownX * CURSOR_TURN)
+        if (horse.turnBack(back, (shownY - aimY) * CURSOR_TURN)) turned = shownX * CURSOR_TURN - back
     }
+
+    /** The answer to a turn is only known up to whole turns, so one has to stay under half a turn to be counted right */
+    private fun turnTo(target: Float) = Mth.wrapDegrees(target - turned)
 
     /** The mouse turns something else while held, so the cursor hides and comes back where it was */
     @Synchronized
@@ -112,7 +116,11 @@ class OverlayCursor(
         if (hold) {
             heldTurn = turned
             heldPitch = lastPitch
-        } else horse.turn(heldTurn - turned, heldPitch - lastPitch)
+        } else {
+            val back = turnTo(heldTurn)
+            turned = heldTurn - back
+            horse.turnNow(back, heldPitch - lastPitch)
+        }
         horse.showCursor(!hold)
     }
 

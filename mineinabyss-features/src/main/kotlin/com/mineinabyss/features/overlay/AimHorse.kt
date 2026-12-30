@@ -133,13 +133,21 @@ class AimHorse(private val player: Player, private val view: PlaneView) {
 
     fun turn(yaw: Float, pitch: Float) = sendNow(ClientboundPlayerRotationPacket(yaw, true, pitch, true))
 
-    /** The shader knows no history, so an aim past the edge is turned back or the way back would be a dead zone */
-    fun turnBack(yaw: Float, pitch: Float) {
-        if (abs(yaw) < MIN_MOUSE_TURN && abs(pitch) < MIN_MOUSE_TURN) return
-        val now = System.currentTimeMillis()
-        if (now < turnBackAt) return
-        turnBackAt = now + player.ping + MILLIS_PER_TICK
-        turn(yaw, pitch)
+    /**
+     * The shader knows no history, so an aim past the edge is turned back or the way back would be a dead zone
+     * @return False while the last turn may still be on its way
+     */
+    fun turnBack(yaw: Float, pitch: Float): Boolean {
+        if (System.currentTimeMillis() < turnBackAt) return false
+        if (abs(yaw) >= MIN_MOUSE_TURN || abs(pitch) >= MIN_MOUSE_TURN) turnNow(yaw, pitch)
+        return true
+    }
+
+    fun turnNow(yaw: Float, pitch: Float) {
+        turnBackAt = System.currentTimeMillis() + player.ping + MILLIS_PER_TICK
+        // The client answers each one, and a half still stays under half a turn with what the mouse adds to it
+        val half = ClientboundPlayerRotationPacket(yaw / 2, true, pitch / 2, true)
+        sendNow(half, half)
     }
 
     fun remove() {
