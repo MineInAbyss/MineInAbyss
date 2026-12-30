@@ -1,8 +1,5 @@
 package com.mineinabyss.features.advancements
 
-import com.charleskorn.kaml.PolymorphismStyle
-import com.charleskorn.kaml.Yaml
-import com.charleskorn.kaml.YamlConfiguration
 import com.mineinabyss.dependencies.addCloseable
 import com.mineinabyss.dependencies.get
 import com.mineinabyss.dependencies.module
@@ -16,6 +13,7 @@ import com.mineinabyss.features.goals.repository.GoalCache
 import com.mineinabyss.features.goals.repository.GoalRepository
 import com.mineinabyss.features.goals.trackGoals
 import com.mineinabyss.features.helpers.generatedConfig
+import com.mineinabyss.features.helpers.loading.gearyYaml
 import com.mineinabyss.features.overlay.OverlayFeature
 import com.mineinabyss.features.overlay.Overlays
 import com.mineinabyss.geary.papermc.ExternalItemLoading
@@ -38,7 +36,7 @@ import org.bukkit.plugin.java.JavaPlugin
 
 val AdvancementsFeature = module("advancements") {
     require(get<AbyssFeatureConfig>().advancements.enabled) { "Advancements feature is disabled" }
-    val yaml = Yaml(configuration = YamlConfiguration(strictMode = true, polymorphismStyle = PolymorphismStyle.Property))
+    val yaml = gearyYaml(strict = true)
     generatedConfig("advancements.yml", yaml, AdvancementsConfig())
     generatedConfig("advancementMap.yml", yaml, AdvancementMapConfig())
 

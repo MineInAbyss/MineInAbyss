@@ -28,7 +28,7 @@ val ActionGroupContext.player: Player?
 fun Tasks.runIn(context: ActionGroupContext) = runCatching {
     execute(context)
 }.onFailure {
-    if (it !is ActionsCancelledException) abyss.logger.e("Dialog action failed: ${it.message}", it)
+    if (it !is ActionsCancelledException) abyss.logger.e("Action failed: ${it.message}", it)
 }
 
 inline fun <reified T> Tasks?.actionsOf(): List<T> = this?.tasks.orEmpty().mapNotNull { it.action as? T }

@@ -84,9 +84,9 @@ class GoalRepository(
     }
 
     // reset progress
-    fun resetGoal(player: Player, goal: Goal) {
-        if (cache[player, goal.id] == null) return
-        persist(player, goal.id, GoalProgress())
+    fun resetGoal(player: Player, goal: Goal, keepClaimed: Boolean = false) {
+        val current = cache[player, goal.id] ?: return
+        persist(player, goal.id, GoalProgress(rewardClaimed = keepClaimed && current.rewardClaimed))
     }
 
     fun removeGoal(player: Player, goal: Goal) {

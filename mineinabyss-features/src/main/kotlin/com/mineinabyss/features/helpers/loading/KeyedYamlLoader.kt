@@ -14,10 +14,10 @@ import java.nio.file.Path
 import kotlin.io.path.*
 
 // Geary actions and conditions look up their serializers through the Geary world in this module
-fun gearyYaml() = Yaml(
+fun gearyYaml(strict: Boolean = false) = Yaml(
     serializersModule = gearyPaper.worldManager.global.getAddon(SerializableComponents).formats.module,
     configuration = YamlConfiguration(
-        strictMode = false,
+        strictMode = strict,
         polymorphismStyle = PolymorphismStyle.Property,
         polymorphismPropertyName = "type",
         anchorsAndAliases = AnchorsAndAliases.Permitted(),
