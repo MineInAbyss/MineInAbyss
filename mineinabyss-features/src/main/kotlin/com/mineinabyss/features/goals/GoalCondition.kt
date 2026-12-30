@@ -12,10 +12,6 @@ enum class FactKind {
     CRAFT_ANY,
     COMPLETE,
     CATEGORY_PICKUP,
-    WEAPON_SHOOT,
-    PROJECTILE_SHOOT,
-    WEAPON_HIT,
-    PROJECTILE_HIT,
     ENTITY_HIT,
     JOIN,
     SELL,
@@ -71,13 +67,6 @@ sealed interface GoalCondition {
     fun current(progress: ConditionProgress) = progress.count
 
     fun tally(progress: ConditionProgress) = "${current(progress).coerceAtMost(target)}/$target"
-}
-
-sealed interface CombatCondition : GoalCondition {
-    val amount: Int
-
-    override val target get() = amount
-    override fun advance(current: ConditionProgress, value: String, amount: Int) = current.copy(values = current.values + value, count = current.count + 1)
 }
 
 @Serializable
@@ -207,45 +196,12 @@ data class CompleteCondition(
 }
 
 @Serializable
-@SerialName("weapon_shoot")
-data class WeaponShootCondition(
-    val weapons: List<String>,
-    override val amount: Int = 1,
-) : CombatCondition {
-    override fun tracks(kind: FactKind, value: String) = kind == FactKind.WEAPON_SHOOT && value in weapons
-    override fun describe(progress: ConditionProgress) = "Shot ${tally(progress)} times with ${weapons.joinToString()}"
-    override val label get() = if (weapons.size == 1) "Shoot with ${weapons.single()}" else "Shoot with ${weapons.size} weapons"
-}
-
-@Serializable
-@SerialName("projectile_shoot")
-data class ProjectileShootCondition(
-    val projectiles: List<String>,
-    override val amount: Int = 1,
-) : CombatCondition {
-    override fun tracks(kind: FactKind, value: String) = kind == FactKind.PROJECTILE_SHOOT && value in projectiles
-    override fun describe(progress: ConditionProgress) = "Shot ${tally(progress)} of ${projectiles.joinToString()}"
-    override val label get() = if (projectiles.size == 1) "Shoot ${projectiles.single()}" else "Shoot any of ${projectiles.size} projectiles"
-}
-
-@Serializable
-@SerialName("weapon_hit")
-data class WeaponHitCondition(
-    val weapons: List<String>,
-    override val amount: Int = 1,
-) : CombatCondition {
-    override fun tracks(kind: FactKind, value: String) = kind == FactKind.WEAPON_HIT && value in weapons
-    override fun describe(progress: ConditionProgress) = "Hit ${tally(progress)} entities with ${weapons.joinToString()}"
-    override val label get() = if (weapons.size == 1) "Hit with ${weapons.single()}" else "Hit with ${weapons.size} weapons"
-}
-
-@Serializable
 @SerialName("entity_hit")
 data class EntityHitCondition(
     val weapons: List<String> = emptyList(),
     val targets: List<String> = emptyList(),
     override val amount: Int = 1,
-) : CombatCondition {
+) : CountCondition {
     override fun tracks(kind: FactKind, value: String): Boolean {
         if (kind != FactKind.ENTITY_HIT) return false
         val weapon = value.substringBefore(FACT_PAIR_SEPARATOR)
@@ -257,15 +213,4 @@ data class EntityHitCondition(
         "Hit ${tally(progress)} ${targets.ifEmpty { listOf("entities") }.joinToString()}" +
             if (weapons.isEmpty()) "" else " with ${weapons.joinToString()}"
     override val label get() = "Hit ${targets.singleOrNull() ?: "entities"}"
-}
-
-@Serializable
-@SerialName("projectile_hit")
-data class ProjectileHitCondition(
-    val projectiles: List<String>,
-    override val amount: Int = 1,
-) : CombatCondition {
-    override fun tracks(kind: FactKind, value: String) = kind == FactKind.PROJECTILE_HIT && value in projectiles
-    override fun describe(progress: ConditionProgress) = "Hit ${tally(progress)} entities with ${projectiles.joinToString()}"
-    override val label get() = if (projectiles.size == 1) "Hit with ${projectiles.single()}" else "Hit with ${projectiles.size} projectiles"
 }

@@ -128,7 +128,7 @@ internal fun lines(pageId: String, page: MapPage, shown: Set<String>, states: Ma
         SpriteElement("$pageId:line:$i:$part", lineArt(at), at, color)
     }
     val plus = page.joints[line.from]?.takeIf { it.plus }?.let { joint ->
-        SpriteElement("$pageId:plus:$i", Emotes.get("advancement_plus"), square(joint.at, PLUS_SIZE, FRAME_DEPTH), color)
+        SpriteElement("$pageId:plus:$i", Emotes.get("advancement_plus"), square(joint, PLUS_SIZE, FRAME_DEPTH), color)
     }
     segments + listOfNotNull(plus)
 }

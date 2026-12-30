@@ -42,10 +42,6 @@ class GoalRepository(
 
     fun allProgress(player: Player): Map<String, GoalProgress>  {return  cache.all(player) }
 
-    fun hasGoal(player: Player, goal: Goal): Boolean {
-        return cache[player, goal.id] != null
-    }
-
     fun startGoal(player: Player, goal: Goal): Boolean {
         if (!cache.isLoaded(player)) return false
         if (cache[player, goal.id] != null) return false // already tracked
