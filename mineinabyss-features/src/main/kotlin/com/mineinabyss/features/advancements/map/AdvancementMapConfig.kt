@@ -1,7 +1,6 @@
 package com.mineinabyss.features.advancements.map
 
 import com.mineinabyss.features.helpers.ShorthandItemStack
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -19,7 +18,7 @@ class MapPage(
     val cuts: List<Double> = emptyList(),
     val depths: Map<Int, Double> = emptyMap(),
     val nodes: Map<String, MapNode> = emptyMap(),
-    val joints: Map<String, Joint> = emptyMap(),
+    val joints: Map<String, Point> = emptyMap(),
     val lines: List<MapLine> = emptyList(),
 ) {
     init {
@@ -29,7 +28,7 @@ class MapPage(
     }
 
     private fun positionOf(id: String) =
-        nodes[id]?.at ?: joints[id]?.at ?: error("A line leads to $id, which is not on the page")
+        nodes[id]?.at ?: joints[id] ?: error("A line leads to $id, which is not on the page")
 
     fun path(line: MapLine) = listOf(positionOf(line.from)) + line.points + positionOf(line.to)
 
@@ -58,11 +57,11 @@ class MapNode(
 
 @Serializable
 enum class NodeFrame {
-    @SerialName("base") BASE,
-    @SerialName("skill") SKILL,
-    @SerialName("tangent") TANGENT,
-    @SerialName("special") SPECIAL,
-    @SerialName("milestone") MILESTONE,
+    BASE,
+    SKILL,
+    TANGENT,
+    SPECIAL,
+    MILESTONE,
 }
 
 /**
@@ -73,21 +72,16 @@ enum class NodeFrame {
  */
 @Serializable
 enum class NodeTag {
-    @SerialName("origin") ORIGIN,
-    @SerialName("secret") SECRET,
-    @SerialName("always_visible") ALWAYS_VISIBLE,
-    @SerialName("no_layer_reveal") NO_LAYER_REVEAL,
-    @SerialName("retro_reveal") RETRO_REVEAL,
+    ORIGIN,
+    SECRET,
+    ALWAYS_VISIBLE,
+    NO_LAYER_REVEAL,
+    RETRO_REVEAL,
 }
 
-/** @property plus Marks that the line out of it waits for more than one advancement */
+/** @property plus Marks a joint whose outgoing line waits for more than one advancement */
 @Serializable
-class Joint(val x: Double, val y: Double, val plus: Boolean = false) {
-    val at get() = Point(x, y)
-}
-
-@Serializable
-class Point(val x: Double, val y: Double)
+class Point(val x: Double, val y: Double, val plus: Boolean = false)
 
 /** @property points The bends on the way */
 @Serializable

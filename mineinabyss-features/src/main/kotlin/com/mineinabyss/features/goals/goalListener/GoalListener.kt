@@ -1,6 +1,5 @@
 package com.mineinabyss.features.goals.goalListener
 
-import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent
 import com.github.shynixn.mccoroutine.bukkit.launch
 import com.mineinabyss.features.abyss
 import com.mineinabyss.features.goals.FactContext
@@ -23,7 +22,6 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityDeathEvent
-import org.bukkit.event.entity.EntityShootBowEvent
 import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.FurnaceExtractEvent
 import org.bukkit.event.inventory.InventoryAction
@@ -113,41 +111,10 @@ class GoalListener(
     fun PlayerGearyActionEvent.onGearyAction() = repository.recordFact(player, FactKind.GEARY_ACTION, id)
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    fun EntityShootBowEvent.onShootBow() {
-        recordShot(entity as? Player ?: return, bow, consumable)
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    fun PlayerLaunchProjectileEvent.onThrow() = recordShot(player, itemStack, itemStack)
-
-    @EventHandler
-    fun PlayerShootProjectileEvent.onShoot() = recordShot(player, weapon, projectile)
-
-    private fun recordShot(player: Player, weapon: ItemStack?, projectile: ItemStack?) {
-        weapon?.let { repository.recordFactAny(player, FactKind.WEAPON_SHOOT, it.itemFactIds(player.world)) }
-        projectile?.let { repository.recordFactAny(player, FactKind.PROJECTILE_SHOOT, it.itemFactIds(player.world)) }
-    }
-
-    @EventHandler
-    fun PlayerProjectileDamageEvent.onProjectileDamage() = recordRangedHit(player, weapon, projectile, victim)
-
-    private fun recordRangedHit(player: Player, weapon: ItemStack?, projectile: ItemStack?, victim: Entity) {
-        weapon?.let { repository.recordFactAny(player, FactKind.WEAPON_HIT, it.itemFactIds(player.world)) }
-        projectile?.let { repository.recordFactAny(player, FactKind.PROJECTILE_HIT, it.itemFactIds(player.world)) }
-        repository.recordFactAny(player, FactKind.ENTITY_HIT, entityHitFactIds(weapon ?: projectile, victim, player.world))
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun EntityDamageByEntityEvent.onDamage() {
-        val projectile = damager as? Projectile
-        val player = damager as? Player ?: projectile?.shooter as? Player ?: return
+        val player = damager as? Player ?: (damager as? Projectile)?.shooter as? Player ?: return
         if (entity == player) return
-        val skillWeapon = entity.skillWeapon(player)
-        when {
-            skillWeapon != null -> recordRangedHit(player, skillWeapon, null, entity)
-            projectile != null -> recordRangedHit(player, projectile.firedFrom, projectile.item, entity)
-            else -> repository.recordFactAny(player, FactKind.ENTITY_HIT, entityHitFactIds(player.inventory.itemInMainHand, entity, player.world))
-        }
+        repository.recordFactAny(player, FactKind.ENTITY_HIT, entityHitFactIds(weaponAgainst(player, damager, entity), entity, player.world))
     }
 
     private fun weaponAgainst(attacker: Player, direct: Entity?, victim: Entity): ItemStack? = victim.skillWeapon(attacker)

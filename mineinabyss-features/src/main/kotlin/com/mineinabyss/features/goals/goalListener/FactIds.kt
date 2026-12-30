@@ -2,9 +2,7 @@ package com.mineinabyss.features.goals.goalListener
 
 import com.mineinabyss.geary.papermc.datastore.decodePrefabs
 import com.mineinabyss.geary.papermc.toGeary
-import com.mineinabyss.geary.papermc.tracking.entities.toGearyOrNull
 import com.mineinabyss.features.goals.pairFact
-import com.mineinabyss.geary.prefabs.PrefabKey
 import io.lumine.mythic.api.skills.damage.DamageMetadata
 import io.lumine.mythic.bukkit.BukkitAdapter
 import io.lumine.mythic.bukkit.MythicBukkit
