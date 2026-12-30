@@ -5,7 +5,6 @@ import com.mineinabyss.idofront.commands.brigadier.IdoCommand.Companion.hasPermi
 import com.mineinabyss.idofront.serialization.StringsSerializer
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.EncodeDefault.Mode
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import me.clip.placeholderapi.PlaceholderAPI
 import org.bukkit.entity.Player
@@ -13,14 +12,17 @@ import org.bukkit.entity.Player
 @Serializable
 class ProfileConfig(
     val title: String = "Profile",
-    val identity: Identity = Identity(),
-    val appearance: Appearance = Appearance(),
+    val purse: List<String> = emptyList(),
+    val buttons: List<ProfileButton> = emptyList(),
+    val backgrounds: Backgrounds = Backgrounds(),
+    val stats: Stats = Stats(),
     val settings: Settings = Settings(),
+    val help: Help = Help(),
     val commands: Commands = Commands(),
     val noRank: String = "Delver",
-    val patreon: String = ":patreon: <#f96854>Patreon",
-    val noWhistle: String = "none",
-    val noGuild: String = "None",
+    val noGuild: String = "Not in a guild",
+    val noDiscord: String = "Not linked",
+    val noLayer: String = "None",
     val welcomeMessage: String = "",
     val messages: Messages = Messages(),
 ) {
@@ -32,16 +34,38 @@ class ProfileConfig(
         val pvpLayerLocked: String = "PvP cannot be toggled in this layer",
         val keepInvDenied: String = "You cannot toggle keep inventory",
         val climbDenied: String = "You cannot toggle climbing",
+        val unknownPlayer: String = "That player has never been here",
+        val backgroundUnlocked: String = "New profile background: {name}",
     )
 
     @Serializable
-    class Identity(val header: String = "{name}", val blocks: List<ProfileBlock> = emptyList(), val buttons: List<GuideButton> = emptyList())
+    class Backgrounds(
+        val title: String = "Background",
+        val hint: String = "Change background",
+        val inUse: String = "<green>In use",
+        val use: String = "<gray>Click to use",
+        val locked: String = "<red>Locked",
+        val entries: List<ProfileBackground> = emptyList(),
+    ) {
+        init {
+            requireUniqueIds("background", entries.map { it.id })
+            require(entries.firstOrNull()?.locked == null) { "The first guidebook background is the default one and cannot be locked" }
+        }
+    }
 
     @Serializable
-    class Appearance(val title: String = "Appearance", val buttons: List<GuideButton> = emptyList())
+    class Stats(
+        val hint: String = "Stats",
+        val guild: StatSection = StatSection("Guild"),
+        val record: StatSection = StatSection("Record"),
+        val advancements: StatSection = StatSection("Advancements"),
+    )
 
     @Serializable
-    class Settings(val title: String = "Settings", val rows: List<ProfileSetting> = emptyList(), val links: List<GuideButton> = emptyList())
+    class Settings(val hint: String = "Settings", val sections: List<SettingSection> = emptyList(), val links: List<GuideButton> = emptyList())
+
+    @Serializable
+    class Help(val title: String = "Help", val hint: String = "Help", val links: List<GuideButton> = emptyList())
 
     @Serializable
     class Commands(val title: String = "Commands", val categories: List<CommandCategory> = emptyList()) {
@@ -51,15 +75,29 @@ class ProfileConfig(
     }
 }
 
-/** @property align Left keeps the lines left aligned to each other, centred as a group */
+/** @property framed Draws the emote inside a slot, for one without a frame of its own */
 @Serializable
-class ProfileBlock(val lines: @Serializable(StringsSerializer::class) List<String>, val align: Align = Align.CENTER) {
-    @Serializable
-    enum class Align {
-        @SerialName("center") CENTER,
-        @SerialName("left") LEFT,
-    }
-}
+class ProfileButton(val emote: String, val hint: String, val actions: List<GuideAction> = emptyList(), val framed: Boolean = false)
+
+/**
+ * @property id Also the emote
+ * @property locked Tells how to unlock it, null when everyone has it
+ */
+@Serializable
+class ProfileBackground(val id: String, val name: String, @EncodeDefault(Mode.NEVER) val locked: String? = null)
+
+@Serializable
+class StatSection(
+    val title: String,
+    val lines: @Serializable(StringsSerializer::class) List<String> = emptyList(),
+    val rows: List<StatRow> = emptyList(),
+)
+
+@Serializable
+class StatRow(val label: String, val value: String)
+
+@Serializable
+class SettingSection(val title: String, val rows: List<ProfileSetting> = emptyList())
 
 @Serializable
 class ProfileSetting(

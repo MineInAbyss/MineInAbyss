@@ -81,8 +81,8 @@ class LocationsPage(style: GuideStyle, images: GuideImages, content: GuideConten
         return scrolled(ctx, listOfNotNull(slotImage) + column(l.rightX, l.top + slotHeight + l.imageGap, l.rightW, details))
     }
 
-    private fun locationEffect(state: BookState): Key =
-        state.selectedLocation?.let(content.locations::get)?.image?.let(GuideAssets::effect) ?: GuideMap.EFFECT
+    private fun locationEffect(ctx: OverlayBook.Screen): Key =
+        ctx.state.selectedLocation?.let(content.locations::get)?.image?.let(GuideAssets::effect) ?: GuideMap.EFFECT
 
     private fun layerMap(ctx: OverlayBook.Screen, discovered: Set<String>, expanded: String, onSelect: (String) -> Unit): List<PlaneElement> {
         val known = content.layers.layers.withIndex()

@@ -5,8 +5,8 @@ import com.mineinabyss.features.guidebook.config.GuideContent
 import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.guidebook.config.LayerLocation
 import com.mineinabyss.features.guidebook.config.Tab
-import com.mineinabyss.features.guilds.extensions.getGuildName
-import com.mineinabyss.features.guilds.extensions.hasGuild
+import com.mineinabyss.features.guidebook.profile
+import com.mineinabyss.features.guilds.extensions.getGuildSummary
 import com.mineinabyss.features.helpers.markRevealed
 import com.mineinabyss.features.overlay.OverlayElement
 import com.mineinabyss.features.overlay.OverlayScreen
@@ -14,29 +14,36 @@ import com.mineinabyss.features.overlay.OverlaySession
 import com.mineinabyss.features.overlay.Overlays
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.emoteElement
+import com.mineinabyss.idofront.messaging.error
 import net.kyori.adventure.text.format.TextColor
 import org.bukkit.Bukkit
 import org.bukkit.Location
+import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 
 class OverlayBook(private val style: GuideStyle, private val images: GuideImages, private val pages: OverlayPages, private val content: GuideContent) {
     private val waypoints = Waypoints()
 
-    inner class Screen(val player: Player) : OverlayScreen {
+    /** @param visited Whose profile is shown, null in the player's own book */
+    inner class Screen(val player: Player, private val visited: ProfileData? = null) : OverlayScreen {
         private val stack = ArrayDeque<OverlayPage>()
         val state = BookState(style.input.figureTurn)
-        val profile get() = this@OverlayBook.content.profile
+        val messages get() = this@OverlayBook.content.profile.messages
+        val own get() = visited == null
+        val tabs get() = if (own) Tab.entries else listOf(Tab.PROFILE)
         val nested get() = stack.size > 1 || hasSelection()
         override val layout get() = images.layout
         override val sounds get() = style.sounds.overlay
         override val shaderCutoff = GuideAssets.SHADER_CUTOFF
         override val reserved = GuideAssets.scrollMarkers(images.layout)
-        override val postEffect get() = stack.last().effect(state) ?: GuideAssets.page
+        override val postEffect get() = stack.last().effect(this) ?: GuideAssets.page
         override val content get() = stack.last().id + state.viewKey()
         private val session get() = Overlays.session(player)?.takeIf { it.screen === this }
 
         /** Every guild lookup is a database transaction, and each refresh builds the page twice */
-        val guildName by lazy { player.takeIf { it.hasGuild() }?.getGuildName() }
+        private val guild by lazy { player.getGuildSummary() }
+        val shownProfile get() = visited?.profile ?: player.profile
+        fun shownData() = visited ?: player.profileData(guild)
 
         override fun build(session: OverlaySession): List<PlaneElement> =
             buildPage() + marker("fixed") + marker("moving").slide(state.scroll, dx = -GuideAssets.MARKER_RATE, dy = 0.0)
@@ -158,8 +165,16 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
     }
 
     fun open(player: Player) {
-        val screen = Overlays.session(player)?.screen as? Screen ?: Screen(player)
+        val screen = (Overlays.session(player)?.screen as? Screen)?.takeIf { it.own } ?: Screen(player)
         screen.openTab(Tab.PROFILE)
+    }
+
+    suspend fun openProfile(player: Player, owner: OfflinePlayer) {
+        if (owner.uniqueId == player.uniqueId) return open(player)
+        if (!owner.isOnline && !owner.hasPlayedBefore()) return player.error(content.profile.messages.unknownPlayer)
+
+        val data = owner.loadProfileData()
+        if (player.isOnline) Screen(player, data).openTab(Tab.PROFILE)
     }
 
     fun close(player: Player) = Overlays.session(player)?.takeIf { it.screen is Screen }?.close()

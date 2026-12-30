@@ -120,5 +120,5 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
             .onFailure { if (failedDrops.add(key)) abyss.logger.w("Guidebook drop $key failed to turn into an item: $it") }
             .getOrNull()
 
-    private fun bestiaryEffect(state: BookState): Key? = state.selectedMob?.let(content::mob)?.run { card ?: image }?.let(GuideAssets::effect)
+    private fun bestiaryEffect(ctx: OverlayBook.Screen): Key? = ctx.state.selectedMob?.let(content::mob)?.run { card ?: image }?.let(GuideAssets::effect)
 }

@@ -3,6 +3,7 @@ package com.mineinabyss.features.guidebook
 import com.charleskorn.kaml.PolymorphismStyle
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
+import com.github.shynixn.mccoroutine.bukkit.launch
 import com.mineinabyss.dependencies.*
 import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.abyss
@@ -48,12 +49,39 @@ val GuideBookFeature = module("guidebook") {
     gearyWorld { createOpenGuideBookAction(get()) }
     addCloseable { get<OverlayBook>().closeAll() }
 }.mainCommand {
+    "profile" {
+        description = "Opens a player's profile"
+        executes.asPlayer {
+            get<OverlayBook>().open(player)
+        }
+        executes.asPlayer().args("player" to Args.offlinePlayer()) { owner ->
+            val book = get<OverlayBook>()
+            abyss.launch { book.openProfile(player, owner) }
+        }
+    }
     "guidebook" {
         description = "Opens the guidebook"
         executes.asPlayer {
             get<OverlayBook>().open(player)
         }
         "admin" {
+            "background" {
+                val backgroundArg = Args.string()
+                    .oneOf { get<GuideContent>().profile.backgrounds.entries.map { it.id } }
+                    .map { id -> get<GuideContent>().background(id)!! }
+                "unlock" {
+                    executes.withPermission(ADMIN_PERMISSION).asPlayer().args("background" to backgroundArg) { background ->
+                        player.unlock(background)
+                        sender.success("Unlocked ${background.name} for ${player.name}")
+                    }
+                }
+                "lock" {
+                    executes.withPermission(ADMIN_PERMISSION).asPlayer().args("background" to backgroundArg) { background ->
+                        player.lock(background)
+                        sender.success("Locked ${background.name} for ${player.name}")
+                    }
+                }
+            }
             "map" {
                 fun IdoPlayerCommandContext.resetting(reset: () -> Unit) {
                     get<OverlayBook>().close(player)

@@ -9,7 +9,6 @@ import com.mineinabyss.features.misc.MiscConfig
 import com.mineinabyss.features.mobhealth.MobHealthConfig
 import com.mineinabyss.features.orthbanking.OrthBankConfig
 import com.mineinabyss.features.patreons.PatreonConfig
-import com.mineinabyss.features.playerprofile.PlayerProfileConfig
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -51,7 +50,6 @@ class AbyssFeatureConfig(
     val okiboTravel: Toggle = Toggle(),
     val orthBanking: OrthBankConfig = OrthBankConfig(),
     val patreon: PatreonConfig = PatreonConfig(),
-    val playerProfile: PlayerProfileConfig = PlayerProfileConfig(),
     val pvp: Toggle = Toggle(),
     val regionContexts: Toggle = Toggle(),
     val relics: Toggle = Toggle(),

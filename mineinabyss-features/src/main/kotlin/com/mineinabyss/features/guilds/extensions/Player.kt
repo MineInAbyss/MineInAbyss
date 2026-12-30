@@ -29,6 +29,8 @@ import java.util.*
 import kotlin.uuid.toJavaUuid
 import kotlin.uuid.toKotlinUuid
 
+private const val GUILD_MEMBERS_PER_LEVEL = 5
+
 fun UUID.toOfflinePlayer(): OfflinePlayer = Bukkit.getOfflinePlayer(this)
 
 fun OfflinePlayer.addMemberToGuild(member: OfflinePlayer): Boolean {
@@ -59,7 +61,7 @@ fun OfflinePlayer.addMemberToGuild(member: OfflinePlayer): Boolean {
             return@transaction
         }
 
-        val maxGuildMemberCount = level * 5 // Members per level
+        val maxGuildMemberCount = level * GUILD_MEMBERS_PER_LEVEL
 
         /* > and not >= to not count Guild Owner */
         if (getGuildMemberCount() > maxGuildMemberCount) {
@@ -431,6 +433,16 @@ fun OfflinePlayer.getGuildName(): GuildName? {
 
         return@transaction guildName
     }
+}
+
+class GuildSummary(val name: GuildName, val level: Int, val members: Int, val owner: String?) {
+    /** The owner does not count towards the limit */
+    val capacity get() = level * GUILD_MEMBERS_PER_LEVEL + 1
+}
+
+fun OfflinePlayer.getGuildSummary(): GuildSummary? = transaction(abyss.db) {
+    val name = getGuildName() ?: return@transaction null
+    GuildSummary(name, getGuildLevel(), getGuildMemberCount(), getGuildOwner()?.let { Bukkit.getOfflinePlayer(it).name })
 }
 
 fun OfflinePlayer.getGuildOwner(): UUID? {

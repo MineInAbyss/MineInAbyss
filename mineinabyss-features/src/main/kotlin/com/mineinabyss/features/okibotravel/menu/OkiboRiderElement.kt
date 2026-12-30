@@ -136,9 +136,10 @@ class OkiboRiderElement private constructor(
                     model.animationHandler.playAnimation(okibo.walkAnimation, 0.0, 0.0, 1.0, true)
                     val seatAt = root.clone().add(0.0, (okibo.bodyPivot + okibo.saddle) * scale, 0.0)
                     val seat = Figures.stand(player, seatAt, 1.0).also(spawned::add)
-                    val rider = Figures.mannequin(player, player, seatAt.clone().subtract(0.0, RIDER_DROP * scale, 0.0), scale)
+                    val look = Figures.look(player)
+                    val rider = Figures.mannequin(player, look, seatAt.clone().subtract(0.0, RIDER_DROP * scale, 0.0), scale)
                         .also { spawned += it; seat.addPassenger(it) }
-                    val backpack = Figures.backpack(player)?.let { item ->
+                    val backpack = look.backpack?.let { item ->
                         Figures.stand(player, rider.location.add(0.0, Figures.HEIGHT * scale, 0.0), scale).also {
                             spawned += it
                             it.equipment.setHelmet(item)

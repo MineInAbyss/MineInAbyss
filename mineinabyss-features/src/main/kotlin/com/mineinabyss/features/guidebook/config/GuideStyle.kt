@@ -1,6 +1,7 @@
 package com.mineinabyss.features.guidebook.config
 
 import com.mineinabyss.features.guidebook.overlay.GuideMap
+import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.OverlaySounds
 import com.mineinabyss.idofront.serialization.DurationSerializer
 import com.mineinabyss.idofront.serialization.KeySerializer
@@ -45,6 +46,7 @@ class GuideStyle(
         val whistleHover: Float = 1.6f,
         val compact: Float = 0.3f,
         val button: Float = 0.45f,
+        val name: Float = 0.44f,
     )
 
     @Serializable
@@ -69,7 +71,6 @@ class GuideStyle(
      * @property coverWidth Width of the book cover at the side edges of page.png
      * @property blockGap In lines of the block's scale, as is compactGap
      * @property headingGap Offset from top, as is placesTop
-     * @property slotSize Height, the width follows the spread's aspect, as does whistleSize
      */
     @Serializable
     class Layout(
@@ -90,19 +91,11 @@ class GuideStyle(
         val columnGap: Double = 0.02,
         val tabSpacing: Double = 0.03,
         val tabOverlap: Double = 0.03,
-        val columnHeaderTop: Double = 0.225,
-        val profileTop: Double = 0.3,
-        val profileBottom: Double = 0.78,
-        val slotSize: Double = 0.08,
         val slotGap: Double = 0.01,
-        val whistleSize: Double = 0.1,
-        val figureHeadroom: Double = 0.04,
-        val settingRowH: Double = 0.046,
-        val linkColumns: Int = 3,
         val mobsPerPage: Int = 6,
         val placesTop: Double = 0.1,
         val scrollMargin: Double = 0.01,
-        val itemFill: Double = 0.9,
+        val profile: Profile = Profile(),
         val card: Card = Card(),
         val mapIcons: MapIcons = MapIcons(),
         val pager: Pager = Pager(),
@@ -111,8 +104,40 @@ class GuideStyle(
         init {
             require(bookHeight > 0 && bookHeight <= 1) { "Guidebook bookHeight must be above 0 and at most 1" }
             require(clipTop < clipBottom) { "Guidebook clipTop must be above clipBottom" }
-            require(linkColumns > 0) { "Guidebook linkColumns must be positive" }
             require(mobsPerPage > 0) { "Guidebook mobsPerPage must be positive" }
+        }
+    }
+
+    /**
+     * @property whistleSize Height, the width follows the texture, as does rankSize
+     * @property slot The first equipment slot, the others follow below it
+     * @property bottom The purse starts at its left and the buttons end at its right
+     */
+    @Serializable
+    class Profile(
+        val picture: Slot = Slot(0.05, 0.055, 0.415, 0.885),
+        val nameplate: Slot = Slot(0.069, 0.1, 0.377, 0.0855),
+        val nameplatePadding: Double = 0.024,
+        val whistleSize: Double = 0.058,
+        val rankSize: Double = 0.038,
+        val figure: Slot = Slot(0.1216, 0.265, 0.18, 0.515),
+        val slot: Slot = Slot(0.389, 0.205, 0.045, 0.09),
+        val slotGap: Double = 0.008,
+        val itemFill: Double = 0.65,
+        val bottom: Slot = Slot(0.081, 0.818, 0.353, 0.09),
+        val cornerTop: Double = 0.085,
+        val cornerSize: Double = 0.086,
+        val titleTop: Double = 0.099,
+        val contentTop: Double = 0.185,
+        val rowHeight: Double = 0.05,
+        val sectionGap: Double = 0.02,
+        val gallery: Slot = Slot(0.535, 0.18, 0.38, 0.75),
+        val galleryColumns: Int = 3,
+        val galleryGap: Double = 0.011,
+        val scrollbar: Slot = Slot(0.928, 0.108, 0.02, 0.787),
+    ) {
+        init {
+            require(galleryColumns > 0) { "Guidebook galleryColumns must be positive" }
         }
     }
 
@@ -121,7 +146,9 @@ class GuideStyle(
     class Card(val x: Double = 0.515, val y: Double = 0.1, val w: Double = 0.43, val dropSlot: Slot = Slot(0.535, 0.705, 0.0326, 0.078))
 
     @Serializable
-    class Slot(val x: Double, val y: Double, val w: Double, val h: Double)
+    class Slot(val x: Double, val y: Double, val w: Double, val h: Double) {
+        val box get() = Box(x, y, w, h)
+    }
 
     /** @property edges Where each band of the map starts and the last one ends, from 0 at the top of the texture to 1 at its bottom */
     @Serializable

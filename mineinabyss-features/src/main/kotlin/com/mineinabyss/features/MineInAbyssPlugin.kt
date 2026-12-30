@@ -40,7 +40,6 @@ import com.mineinabyss.features.npc.shopkeeping.ShopKeepingFeature
 import com.mineinabyss.features.okibotravel.OkiboTravelFeature
 import com.mineinabyss.features.orthbanking.OrthBankingFeature
 import com.mineinabyss.features.patreons.PatreonFeature
-import com.mineinabyss.features.playerprofile.PlayerProfileFeature
 import com.mineinabyss.features.pvp.PvpFeature
 import com.mineinabyss.features.quests.QuestFeature
 import com.mineinabyss.features.regioncontexts.RegionContextsFeature
@@ -178,7 +177,6 @@ class MineInAbyssPlugin : JavaPlugin(), AbyssContext {
             OkiboTravelFeature,
             OrthBankingFeature,
             PatreonFeature,
-            PlayerProfileFeature,
             PvpFeature,
             QuestFeature,
             RegionContextsFeature,

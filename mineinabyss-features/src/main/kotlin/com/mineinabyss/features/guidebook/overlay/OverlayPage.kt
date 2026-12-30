@@ -6,7 +6,10 @@ import net.kyori.adventure.key.Key
 
 private const val SCROLL_TICKS = 4
 
+enum class ProfileView { STATS, BACKGROUNDS, SETTINGS, HELP }
+
 class BookState(var figureTurn: Float) {
+    var profileView = ProfileView.STATS
     var bestiaryLayer: String? = null
     val hiddenHostilities = mutableSetOf<String>()
     var mobPage = 0
@@ -19,11 +22,12 @@ class BookState(var figureTurn: Float) {
     var figureGrabbed = false
     val reveals = mutableListOf<Reveal>()
 
-    fun viewKey() = listOf(bestiaryLayer, hiddenHostilities.sorted(), mobPage, expandedLayer, selectedLocation, selectedMob, commandCategory).toString()
+    fun viewKey() = listOf(bestiaryLayer, hiddenHostilities.sorted(), mobPage, expandedLayer, selectedLocation, selectedMob, profileView, commandCategory).toString()
 
     fun clearSelection() {
         selectedMob = null
         selectedLocation = null
+        profileView = ProfileView.STATS
     }
 }
 
@@ -31,7 +35,7 @@ class Reveal(val layer: String, val band: Int, var progress: Double)
 
 class OverlayPage(
     val id: String,
-    val effect: (BookState) -> Key? = { null },
+    val effect: (OverlayBook.Screen) -> Key? = { null },
     val selected: (BookState) -> Boolean = { false },
     val build: (OverlayBook.Screen) -> List<PlaneElement>,
 )

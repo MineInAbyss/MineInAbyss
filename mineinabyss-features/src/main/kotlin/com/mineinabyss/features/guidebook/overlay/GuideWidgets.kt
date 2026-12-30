@@ -18,21 +18,15 @@ import com.mineinabyss.features.overlay.TextColumn
 import com.mineinabyss.features.overlay.emoteElement
 import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.format.TextColor
-import org.bukkit.entity.Player
+import org.bukkit.OfflinePlayer
 
 private val placeholder = Regex("""\{([a-z_]+)}""")
-private val tags = Regex("<[^>]+>")
-private val soleEmote = Regex(":([a-z0-9_]+):")
 
 /** A colon glued to a word is part of a tag like <font:ns:key> */
 private val standaloneEmote = Regex("(?<!\\w):[a-z0-9_]+:")
 
 internal val GuideLayer.colored get() = "<$color>$name"
 internal val MobEntry.colored get() = "<$color>$name"
-
-/** A cell that is only an emote, drawn at the emote's own height rather than a text line's */
-private val TextBlock.icon get() = lines.singleOrNull()?.replace(tags, "")?.trim()
-    ?.let { soleEmote.matchEntire(it) }?.groupValues?.get(1)?.let(Emotes::find)
 
 abstract class GuideWidgets(protected val style: GuideStyle, protected val images: GuideImages, protected val content: GuideContent) {
     protected val s get() = style.scales
@@ -48,7 +42,7 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
 
     protected fun chrome(ctx: OverlayBook.Screen, current: Tab): List<PlaneElement> {
         val dimmed = TextColor.fromHexString(c.dimmed)
-        val tabs = Tab.entries.mapIndexed { i, tab ->
+        val tabs = ctx.tabs.mapIndexed { i, tab ->
             val emote = Emotes.get(GuideAssets.tab(tab))
             layout.emoteElement(
                 emote, s.tab,
@@ -85,29 +79,6 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
     protected fun column(x: Double, top: Double, w: Double, blocks: List<TextBlock>, gap: Double = l.blockGap, center: Boolean = false) =
         columns.build(x, top, w, blocks, gap, center)
 
-    /** Every cell shares the scale that fits the widest word, since wrap cuts a word too wide for its cell mid-word */
-    protected fun grid(x: Double, top: Double, w: Double, columns: Int, cells: List<TextBlock>): List<PlaneElement> {
-        if (cells.isEmpty()) return emptyList()
-        val gapW = l.slotGap / layout.aspect
-        val cellW = (w - gapW * (columns - 1)) / columns
-        val widestWord = cells.flatMap { it.lines }.flatMap { it.split(' ') }.maxOf(MinecraftFont::widthWithTags)
-        val scale = layout.scaleToFit(cellW, widestWord, s.compact)
-        var rowTop = top
-        return cells.chunked(columns).flatMap { row ->
-            fun build(i: Int, y: Double) = cell(x + i * (cellW + gapW), y, cellW, row[i], scale)
-            val heights = row.indices.map { i -> build(i, rowTop).maxOf { it.bottom } - rowTop }
-            val rowH = heights.max()
-            val built = row.indices.flatMap { build(it, rowTop + (rowH - heights[it]) / 2) }
-            rowTop += rowH + l.slotGap
-            built
-        }
-    }
-
-    private fun cell(x: Double, y: Double, w: Double, block: TextBlock, scale: Float): List<PlaneElement> {
-        val emote = block.icon ?: return column(x, y, w, block.copy(scale = scale), center = true)
-        return listOf(image(x, y, w, emote, layout.scaleToFit(w, Emotes.width(emote), s.button), block.label, block.onClick))
-    }
-
     protected fun image(
         x: Double, y: Double, w: Double, emote: Emote, scale: Float = s.image,
         label: String? = null, onClick: (() -> Unit)? = null,
@@ -116,16 +87,16 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
     protected fun belowImage(image: String?) = l.top + (image?.let(images::height)?.plus(l.imageGap) ?: 0.0)
 
     /** All of the content is shown at once, since the page shader hides what is outside the clip rows */
-    protected fun scrolled(ctx: OverlayBook.Screen, elements: List<PlaneElement>): List<PlaneElement> {
+    protected fun scrolled(ctx: OverlayBook.Screen, elements: List<PlaneElement>, window: Box = clip): List<PlaneElement> {
         val state = ctx.state
-        val visibleBottom = l.clipBottom - l.scrollMargin
+        val visibleBottom = window.y + window.h - l.scrollMargin
         state.maxScroll = (elements.maxOf { it.bottom } - visibleBottom).coerceIn(0.0, GuideAssets.MAX_SCROLL)
         if (state.scroll.target > state.maxScroll) state.scroll.jumpTo(state.maxScroll)
-        return elements.onEach { it.follow(state.scroll, clip) }
+        return elements.onEach { it.follow(state.scroll, window) }
     }
 
     /** PlaceholderAPI runs on the template first, so values a player controls never reach it */
-    protected fun fill(text: String, values: Map<String, String>, player: Player): String {
+    protected fun fill(text: String, values: Map<String, String>, player: OfflinePlayer): String {
         val out = if (abyss.isPlaceholderApiLoaded) PlaceholderAPI.setPlaceholders(player, text) else text
         return placeholder.replace(out) { values[it.groupValues[1]] ?: it.value }
     }

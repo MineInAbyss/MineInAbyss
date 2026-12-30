@@ -50,7 +50,7 @@ class OverlaySession(
         private set
     private var tooltip: List<PlaneElement> = emptyList()
     private var mirrorTooltip: List<PlaneElement> = emptyList()
-    private var tooltipFrom: Box? = null
+    private var shownAnchor: Box? = null
 
     /** Read on the netty thread */
     @Volatile internal var shownEffect: Identifier? = null
@@ -109,7 +109,7 @@ class OverlaySession(
 
         // Elements can move under a resting cursor
         if (!cursor.held) hoverOver(target())
-        if (hovered?.hitBox != tooltipFrom) showTooltip()
+        if (tooltipAnchor() != shownAnchor) showTooltip()
     }
 
     private fun clearView() {
@@ -185,7 +185,7 @@ class OverlaySession(
 
     private fun target() = elements
         .filter { (it.clickable || it.tooltip != null) && it.contains(cursor.x, cursor.y) }
-        .minByOrNull { it.hitBox.distanceSq(cursor.x, cursor.y, view.layout.aspect) }
+        .minWithOrNull(compareBy({ it.backdrop }, { it.hitBox.distanceSq(cursor.x, cursor.y, view.layout.aspect) }))
 
     private fun hoverOver(element: PlaneElement?) {
         if (setHovered(element)) showTooltip()
@@ -206,19 +206,24 @@ class OverlaySession(
 
     private fun mirrored(element: PlaneElement) = mirror.firstOrNull { it.key == element.key }
 
+    /** The edge of a backdrop can be far from the cursor, so its tooltip follows the cursor instead */
+    private fun tooltipAnchor() = hovered?.run { if (backdrop) Box(cursor.x.toDouble(), cursor.y.toDouble(), 0.0, 0.0) else hitBox }
+
     private fun showTooltip() {
-        tooltipFrom = hovered?.hitBox
+        shownAnchor = tooltipAnchor()
         tooltip = replaceTooltip(tooltip, hovered, view)
         mirrorTooltip = replaceTooltip(mirrorTooltip, hovered?.let(::mirrored), mirrorView)
     }
 
     private fun replaceTooltip(old: List<PlaneElement>, element: PlaneElement?, view: PlaneView): List<PlaneElement> {
-        val new = runCatching { element?.let(screen::tooltipOf) }
-            .onFailure { abyss.logger.w("Overlay ${screen.postEffect} tooltip of ${element?.key} failed to build: $it") }
-            .getOrNull().orEmpty()
+        val new = shownAnchor?.let { element?.tooltipAt(it) }.orEmpty()
         place(old, new, view).forEach(PlaneElement::remove)
         return new
     }
+
+    private fun PlaneElement.tooltipAt(anchor: Box) = runCatching { screen.tooltipOf(this, anchor) }
+        .onFailure { abyss.logger.w("Overlay ${screen.postEffect} tooltip of $key failed to build: $it") }
+        .getOrNull()
 
     /**
      * Only the client gets the effect, so the effects other features set on the player stay as they are and nothing is saved with the player.

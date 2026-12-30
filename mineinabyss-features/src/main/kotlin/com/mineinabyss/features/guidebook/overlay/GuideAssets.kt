@@ -22,7 +22,7 @@ import net.kyori.adventure.key.Key
  */
 object GuideAssets {
     const val MARKER_X = 0.9
-    const val MARKER_Y = 0.108
+    const val MARKER_Y = 0.055
     const val MARKER_RATE = 0.25
     const val MARKER_SCALE = 0.4f
     const val MARKER_DISTANCE = 1.85
@@ -30,6 +30,8 @@ object GuideAssets {
     const val MARKER_REACH = MAX_SCROLL * MARKER_RATE
     const val SCAN_MARGIN = 0.02
     const val CHROME_DISTANCE = 1.93
+    const val CHROME_BACK_DISTANCE = 1.94
+    const val CONTENT_BACK_DISTANCE = PlaneLayout.PLANE_DISTANCE + 0.02
     const val CONTENT_NEAR = 1.8
     const val UNCLIPPED_NEAR = 1.95
     const val BEHIND_PAGE_DISTANCE = 3.3
@@ -46,6 +48,15 @@ object GuideAssets {
     const val TAG_BACK = "guidebook_tag_back"
     const val IMAGE_LAYER = "guidebook_image_layer"
     const val MARKER = "guidebook_marker"
+    const val NAMEPLATE = "guidebook_nameplate"
+    const val SLOT = "lock_button_frame"
+    const val FRAME = "guidebook_frame"
+    const val FRAME_USED = "guidebook_frame_used"
+    const val LOCKED = "guidebook_locked"
+    const val SCROLLBAR = "guidebook_scrollbar"
+    const val BUTTON_STATS = "guidebook_button_stats"
+    const val BUTTON_HELP = "guidebook_button_help"
+    const val BUTTON_SETTINGS = "guidebook_button_settings"
 
     val marker get() = Emotes.get(MARKER)
     fun markerWidth(layout: PlaneLayout) = layout.textWidth(Emotes.width(marker), MARKER_SCALE)
@@ -57,5 +68,7 @@ object GuideAssets {
         return Box(MARKER_X - MARKER_REACH - w / 2, MARKER_Y - h / 2, MARKER_REACH + w, h)
     }
 
+    /** Kept apart from the images, which can have the same name */
+    fun background(id: String) = "profile_$id"
     fun tab(tab: Tab) = "guidebook_tab_${tab.name.lowercase()}"
 }

@@ -42,7 +42,7 @@ object Emotes {
 
     private fun measure(emote: Emote): Bounds {
         val height = emote.height.toDouble()
-        val image = textures[emote.texture.value().substringAfterLast('/')]?.let(ImageIO::read) ?: return Bounds(0.0, 0.0, height, height)
+        val image = textures[emote.fileName]?.let(ImageIO::read) ?: return Bounds(0.0, 0.0, height, height)
         val px = height / image.height
         val opaque = image.opaquePart() ?: return Bounds(0.0, 0.0, height, height)
         return Bounds(opaque.x * px, opaque.y * px, opaque.maxX * px, opaque.maxY * px)
@@ -55,6 +55,10 @@ object Emotes {
         val top = opaque.first() / width
         return Rectangle(left, top, opaque.maxOf { it % width } + 1 - left, opaque.last() / width + 1 - top)
     }
+
+    fun file(emote: Emote) = findTextures()[emote.fileName]
+
+    private val Emote.fileName get() = texture.value().substringAfterLast('/')
 
     // Emojy finds a texture by its file name anywhere in its emotes folder
     private fun findTextures() = Bukkit.getPluginManager().getPlugin("Emojy")?.dataFolder?.resolve("emotes")
@@ -75,9 +79,12 @@ fun PlaneLayout.emoteElement(
     anchorY: Double = 0.0,
     color: TextColor? = null,
     label: String? = null,
+    tooltip: (() -> List<Component>)? = null,
     depth: Double = PlaneLayout.PLANE_DISTANCE,
     scaleWithDepth: Boolean = false,
     hitArt: Boolean = false,
+    hit: Box? = null,
+    growsOnHover: Boolean = true,
     id: String? = null,
     onClick: (() -> Unit)? = null,
 ): OverlayElement {
@@ -85,9 +92,9 @@ fun PlaneLayout.emoteElement(
     val h = textHeight(emote.height, scale)
     val left = x - w * anchorX
     val top = y - h * anchorY
-    val art = if (!hitArt) null else Emotes.bounds(emote).let {
+    val hitBox = if (hitArt) Emotes.bounds(emote).let {
         Box(left + textWidth(it.left, scale), top + textHeight(it.top, scale), textWidth(it.right - it.left, scale), textHeight(it.bottom - it.top, scale))
-    }
+    } else hit
     return OverlayElement(
         left, top, w, h, Emotes.component(emote, color), scale,
         label = label,
@@ -95,8 +102,10 @@ fun PlaneLayout.emoteElement(
         ascent = emote.ascent,
         depth = depth,
         scaleWithDepth = scaleWithDepth,
-        hit = art,
+        hit = hitBox,
+        growsOnHover = growsOnHover,
         id = id,
+        tooltip = tooltip,
         onClick = onClick,
     )
 }

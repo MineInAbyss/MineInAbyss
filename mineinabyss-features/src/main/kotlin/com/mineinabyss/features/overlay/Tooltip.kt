@@ -40,7 +40,7 @@ internal fun ItemStack.tooltipFor(player: Player): List<Component> = clone()
     .apply { lore(lore()?.map { it.decoration(TextDecoration.ITALIC, false) }) }
     .computeTooltipLines(TooltipContext.create(), player)
 
-internal fun OverlayScreen.tooltipOf(element: PlaneElement): List<PlaneElement> {
+internal fun OverlayScreen.tooltipOf(element: PlaneElement, anchor: Box): List<PlaneElement> {
     val lines = element.tooltip?.invoke()?.ifEmpty { null } ?: return emptyList()
     val textW = lines.maxOf(MinecraftFont::width)
     val textH = lines.size * MinecraftFont.LINE_HEIGHT + if (lines.size > 1) TITLE_GAP else 0
@@ -48,16 +48,15 @@ internal fun OverlayScreen.tooltipOf(element: PlaneElement): List<PlaneElement> 
     fun across(pixels: Number) = layout.textWidth(pixels, scale)
     fun down(pixels: Number) = layout.textHeight(pixels, scale)
 
-    val hit = element.hitBox
     val w = across(textW + 2 * PADDING)
     // A line is 8 pixels of glyph and 2 of space to the next
     val h = down(textH - 2 + 2 * PADDING)
     val reach = minOf(0.5, NARROWEST_WINDOW / layout.scale / layout.aspect / 2)
-    val x = (hit.x + (hit.w - w) / 2).coerceAtMost(maxOf(0.5 + reach, hit.x + hit.w) - w).coerceAtLeast(minOf(0.5 - reach, hit.x))
+    val x = (anchor.x + (anchor.w - w) / 2).coerceAtMost(maxOf(0.5 + reach, anchor.x + anchor.w) - w).coerceAtLeast(minOf(0.5 - reach, anchor.x))
     val screenTop = 0.5 - 0.5 / layout.scale
-    val above = Box(x, hit.y - GAP - h, w, h)
+    val above = Box(x, anchor.y - GAP - h, w, h)
     val hasRoom = above.y >= screenTop && reserved?.overlaps(above) != true
-    val y = if (hasRoom) above.y else (hit.y + hit.h + GAP).coerceAtMost(1 - screenTop - h)
+    val y = if (hasRoom) above.y else (anchor.y + anchor.h + GAP).coerceAtMost(1 - screenTop - h)
 
     fun part(id: String, text: Component, textWidth: Int, textLines: Int, left: Double, top: Int, depth: Double, stretch: Double): TooltipPart {
         val partW = across((textWidth + 1) * stretch)

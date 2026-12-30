@@ -1,5 +1,6 @@
 package com.mineinabyss.features.guidebook.overlay
 
+import com.mineinabyss.features.overlay.FigureLook
 import com.mineinabyss.features.overlay.Figures
 import com.mineinabyss.features.overlay.Overlays
 import com.mineinabyss.features.overlay.PlaneElement
@@ -18,11 +19,12 @@ class MannequinElement(
     override val y: Double,
     override val width: Double,
     override val height: Double,
-    private val player: Player,
+    private val viewer: Player,
+    private val look: FigureLook,
     private val turn: Float,
     override val onClick: () -> Unit,
 ) : PlaneElement {
-    override val key = "mannequin:${player.uniqueId}"
+    override val key = "mannequin"
     private var mannequin: Mannequin? = null
     private var backpack: ArmorStand? = null
     private var light: Block? = null
@@ -43,14 +45,14 @@ class MannequinElement(
 
     override fun spawn(player: Player, view: PlaneView) {
         val at = origin(view)
-        mannequin = Figures.mannequin(player, player, at, scale(view))
+        mannequin = Figures.mannequin(player, look, at, scale(view))
         equipCosmetics(view, at)
         lightUp(at)
     }
 
     /** A mannequin cannot override its brightness like a display */
     private fun lightUp(at: Location) {
-        val session = Overlays.session(player) ?: return
+        val session = Overlays.session(viewer) ?: return
         val block = at.block.takeIf { session.canFake(it) && it != light } ?: return
         clearLight()
         session.fake(block, LIGHT)
@@ -60,13 +62,13 @@ class MannequinElement(
     /** After the session closed it already restored every block it faked */
     private fun clearLight() {
         val block = light ?: return
-        Overlays.session(player)?.unfake(block)
+        Overlays.session(viewer)?.unfake(block)
         light = null
     }
 
     /** The same slot HMCCosmetics puts the backpack in on the real player */
     private fun equipCosmetics(view: PlaneView, at: Location) {
-        val backpackItem = Figures.backpack(player)
+        val backpackItem = look.backpack
         if (backpackItem == null) {
             backpack?.remove()
             backpack = null
@@ -74,7 +76,7 @@ class MannequinElement(
         }
 
         val stand = backpack?.takeIf { it.isValid }
-            ?: Figures.stand(player, standOrigin(at, view), scale(view)).also { backpack = it }
+            ?: Figures.stand(viewer, standOrigin(at, view), scale(view)).also { backpack = it }
         stand.equipment.setHelmet(backpackItem)
     }
 

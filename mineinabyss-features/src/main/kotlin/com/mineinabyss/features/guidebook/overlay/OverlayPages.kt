@@ -6,10 +6,10 @@ import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.guidebook.config.Tab
 
 class OverlayPages(style: GuideStyle, images: GuideImages, content: GuideContent) {
-    private val profile = ProfilePage(style, images, content)
     private val locations = LocationsPage(style, images, content)
     private val bestiary = BestiaryPage(style, images, content)
     private val gameplay = GameplayPage(style, images, content)
+    private val profile = ProfilePage(style, images, content, gameplay::article)
 
     fun tab(tab: Tab): OverlayPage = when (tab) {
         Tab.PROFILE -> profile.page

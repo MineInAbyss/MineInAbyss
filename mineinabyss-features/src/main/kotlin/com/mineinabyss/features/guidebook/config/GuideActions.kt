@@ -6,7 +6,9 @@ import com.mineinabyss.components.playerDataOrNull
 import com.mineinabyss.dependencies.DI
 import com.mineinabyss.dependencies.scope
 import com.mineinabyss.features.abyss
+import com.mineinabyss.features.guidebook.editProfile
 import com.mineinabyss.features.guidebook.overlay.OverlayBook.Screen
+import com.mineinabyss.features.guidebook.profile
 import com.mineinabyss.features.guilds.GuildFeature
 import com.mineinabyss.features.guilds.menus.GuildMainMenu
 import com.mineinabyss.features.helpers.cosmeticUser
@@ -62,7 +64,7 @@ sealed interface GuideAction {
 
         override fun run(ctx: Screen) {
             val player = ctx.player
-            val messages = ctx.profile.messages
+            val messages = ctx.messages
             when (menu) {
                 Type.COSMETICS -> {
                     if (!abyss.isHMCCosmeticsEnabled) return player.error(messages.cosmeticsUnavailable)
@@ -83,19 +85,25 @@ sealed interface GuideAction {
             @SerialName("pvp") PVP,
             @SerialName("keepinv") KEEP_INV,
             @SerialName("climb") CLIMB,
-            @SerialName("welcome") WELCOME;
+            @SerialName("welcome") WELCOME,
+            @SerialName("show_armor") SHOW_ARMOR,
+            @SerialName("show_coins") SHOW_COINS,
+            @SerialName("show_discord") SHOW_DISCORD;
 
             fun isOn(player: Player) = when (this) {
                 PVP -> player.playerDataOrNull?.pvpStatus == true
                 KEEP_INV -> player.playerDataOrNull?.keepInvStatus != false
                 CLIMB -> isClimbLoaded() && player.climbEnabled
                 WELCOME -> player.playerDataOrNull?.showWelcomeMessage != false
+                SHOW_ARMOR -> player.profile.showArmor
+                SHOW_COINS -> player.profile.showCoins
+                SHOW_DISCORD -> player.profile.showDiscord
             }
         }
 
         override fun run(ctx: Screen) {
             val player = ctx.player
-            val messages = ctx.profile.messages
+            val messages = ctx.messages
             when (setting) {
                 Setting.PVP -> {
                     if (!isLoaded(PvpFeature) || !player.hasPermissionRecursive("mineinabyss.pvp"))
@@ -118,6 +126,9 @@ sealed interface GuideAction {
                     player.performCommand("climb")
                 }
                 Setting.WELCOME -> player.editPlayerData { showWelcomeMessage = !showWelcomeMessage }
+                Setting.SHOW_ARMOR -> player.editProfile { copy(displayProfileArmor = !displayProfileArmor) }
+                Setting.SHOW_COINS -> player.editProfile { copy(showCoins = !showCoins) }
+                Setting.SHOW_DISCORD -> player.editProfile { copy(showDiscord = !showDiscord) }
             }
             ctx.refresh()
         }

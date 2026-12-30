@@ -23,6 +23,9 @@ interface PlaneElement {
     val tooltip: (() -> List<Component>)? get() = label?.let { { listOf(it.miniMsg()) } }
     val onClick: (() -> Unit)? get() = null
     val clickable get() = onClick != null
+
+    /** Only gets the cursor where no other element is */
+    val backdrop get() = false
     val hitBox get() = Box(x, y, width, height)
     val bottom get() = y + height
 
@@ -62,6 +65,7 @@ class OverlayElement(
     val scaleWithDepth: Boolean = false,
     val background: Color = TRANSPARENT,
     hit: Box? = null,
+    private val growsOnHover: Boolean = true,
     id: String? = null,
     tooltip: (() -> List<Component>)? = null,
     override val onClick: (() -> Unit)? = null,
@@ -142,7 +146,7 @@ class OverlayElement(
     }
 
     override fun hover(on: Boolean) {
-        growth = if (on) HOVER_GROWTH else 1f
+        growth = if (on && growsOnHover) HOVER_GROWTH else 1f
         transform()
     }
 

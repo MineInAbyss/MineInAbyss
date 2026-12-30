@@ -12,7 +12,7 @@ class GameplayPage(style: GuideStyle, images: GuideImages, content: GuideContent
         chrome(ctx, Tab.GAMEPLAY) + column(l.leftX, l.top, l.leftW, listOf(heading("$title${config.title}"), body(config.intro)) + articles)
     }
 
-    private fun article(article: Article): OverlayPage {
+    fun article(article: Article): OverlayPage {
         val effect = article.image?.let(GuideAssets::effect)
         return OverlayPage(article.id, effect = { effect }) { ctx ->
             val text = column(l.leftX, l.top, l.leftW, listOf(heading("$title${article.title}"), body(article.body)) + buttons(ctx, article.buttons))

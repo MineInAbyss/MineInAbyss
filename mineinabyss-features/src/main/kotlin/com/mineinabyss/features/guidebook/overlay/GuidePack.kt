@@ -45,9 +45,10 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
     }
 
     private fun zip(): ByteArray {
+        val shown = images.images.values + images.backgrounds.values
         val chains = mapOf(GuideAssets.PAGE to chain(), GuideAssets.MAP to chain(map = true)) +
-            images.images.mapValues { (_, image) -> chain(image) }
-        val textures = images.images.values.map { it.texture } + images.page + images.map
+            shown.associate { it.texture.name to chain(it) }
+        val textures = shown.map { it.texture } + images.page + images.map
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
             zip.setLevel(Deflater.NO_COMPRESSION)
@@ -126,10 +127,12 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
 
     private fun JsonArrayBuilder.page(image: GuideImage?) {
         val animation = image?.animation
+        val painted = image?.painted == true
+        val rightClip = if (painted) l.profile.gallery.run { listOf(y, y + h) } else listOf(l.clipTop, l.clipBottom)
         val inputs = listOf(
             target("In", MAIN), depth(), target("Blur", "blurred"), target("Scroll", "scroll"),
             texture("Page", images.page),
-            texture("Image", image?.texture ?: images.page),
+            texture("Image", image?.texture ?: images.page, bilinear = !painted),
         )
         pass(
             "mineinabyss:post/guidebook_page", inputs, "swap", "OverlayConfig",
@@ -138,6 +141,7 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
             "Cutoff" to GuideAssets.SHADER_CUTOFF,
             "NearCutoff" to GuideAssets.UNCLIPPED_NEAR,
             "Clip" to listOf(l.clipTop, l.clipBottom),
+            "RightClip" to rightClip,
             "MarkerWidth" to GuideAssets.markerWidth(layout),
             "MarkerRate" to GuideAssets.MARKER_RATE,
             "Rect" to (image?.rect ?: Box(0.0, 0.0, 0.0, 0.0)).run { listOf(x, y, w, h) },
@@ -150,6 +154,7 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
             "FogDepthSpan" to GuideMap.Fog.DEPTH_SPAN,
             "BehindPage" to GuideAssets.BEHIND_PAGE_FROM,
             "CoverWidth" to l.coverWidth,
+            "Painted" to if (painted) 1 else 0,
         )
     }
 
@@ -188,12 +193,12 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
         put("use_depth_buffer", true)
     }
 
-    private fun texture(sampler: String, texture: Texture) = buildJsonObject {
+    private fun texture(sampler: String, texture: Texture, bilinear: Boolean = true) = buildJsonObject {
         put("sampler_name", sampler)
         put("location", "mineinabyss:guidebook/${texture.name}")
         put("width", texture.width)
         put("height", texture.height)
-        put("bilinear", true)
+        put("bilinear", bilinear)
     }
 
     private fun JsonArrayBuilder.pass(shader: String, inputs: List<JsonObject>, output: String, block: String, vararg uniforms: Pair<String, Any>) = addJsonObject {

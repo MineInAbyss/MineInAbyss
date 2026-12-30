@@ -27,6 +27,7 @@ class GuideContent(
 
     fun layer(id: String) = layers.layers.firstOrNull { it.id == id } ?: GuideLayer(id, id, style.colors.muted)
     fun mob(id: String) = bestiary.mobs.firstOrNull { it.id == id }
+    fun background(id: String) = profile.backgrounds.entries.firstOrNull { it.id == id }
 
     fun tabTitle(tab: Tab) = when (tab) {
         Tab.PROFILE -> profile.title
@@ -35,8 +36,9 @@ class GuideContent(
         Tab.GAMEPLAY -> gameplay.title
     }
 
-    fun discovered(player: Player): Set<String> {
-        val visited = player.visitedLayers
+    fun discovered(player: Player) = discovered(player.visitedLayers)
+
+    fun discovered(visited: Set<String>): Set<String> {
         val deepest = layers.layers.indexOfLast { it.id in visited }
         return layers.layers
             .take(deepest + 1)
