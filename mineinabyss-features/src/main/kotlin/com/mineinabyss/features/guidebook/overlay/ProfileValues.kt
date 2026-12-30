@@ -1,8 +1,6 @@
 package com.mineinabyss.features.guidebook.overlay
 
-import com.mineinabyss.features.abyss
 import com.mineinabyss.features.guidebook.config.GuideContent
-import com.mineinabyss.features.guidebook.config.GuideLayer
 import net.kyori.adventure.text.minimessage.MiniMessage
 
 fun GuideContent.profileValues(shown: ProfileData, mutedTag: String): Map<String, String> {
@@ -24,12 +22,9 @@ fun GuideContent.profileValues(shown: ProfileData, mutedTag: String): Map<String
         "playtime" to "${shown.hoursPlayed}",
         "deaths" to "${shown.deaths}",
         "since_death" to "${shown.hoursAlive}",
-        "deepest_layer" to (deepest?.displayName ?: "$mutedTag${profile.noLayer}"),
+        "deepest_layer" to (deepest?.colored ?: "$mutedTag${profile.noLayer}"),
         "discord" to (shown.discord?.let(::escaped) ?: "$mutedTag${profile.noDiscord}"),
     )
 }
 
 private fun escaped(text: String) = MiniMessage.miniMessage().escapeTags(text)
-
-/** The layer config colours its names, the guidebook's own are plain */
-private val GuideLayer.displayName get() = abyss.layers.worldManager.layers.values.firstOrNull { it.id == id }?.name ?: name
