@@ -1,14 +1,11 @@
 package com.mineinabyss.features.guidebook.overlay
 
-import com.mineinabyss.emojy.config.Emote
 import com.mineinabyss.features.guidebook.config.GuideContent
 import com.mineinabyss.features.guidebook.config.GuideStyle
-import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.MinecraftFont
 import com.mineinabyss.features.overlay.OverlayElement
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.TextBlock
-import com.mineinabyss.features.overlay.emoteElement
 import com.mineinabyss.idofront.textcomponents.miniMsg
 
 abstract class ProfileWidgets(style: GuideStyle, images: GuideImages, content: GuideContent) : GuideWidgets(style, images, content) {
@@ -23,15 +20,6 @@ abstract class ProfileWidgets(style: GuideStyle, images: GuideImages, content: G
             depth = GuideAssets.CHROME_DISTANCE, scaleWithDepth = true,
         )
     }
-
-    protected fun scaleOf(emote: Emote, height: Double) = (height / layout.textHeight(emote.height, 1f)).toFloat()
-
-    /** Fills the height of the area and is centred in its width */
-    protected fun artwork(emote: Emote, area: Box, depth: Double, id: String? = null) =
-        layout.emoteElement(emote, scaleOf(emote, area.h), area.x + area.w / 2, area.y, anchorX = 0.5, depth = depth, scaleWithDepth = true, id = id)
-
-    /** The spare pixel keeps a column this wide from wrapping the text */
-    protected val TextBlock.width get() = layout.textWidth(lines.maxOf(MinecraftFont::widthWithTags) + 1, scale)
 
     protected fun fitted(line: String, w: Double, maxScale: Float) =
         TextBlock(listOf(line), layout.scaleToFit(w, MinecraftFont.widthWithTags(line), maxScale))

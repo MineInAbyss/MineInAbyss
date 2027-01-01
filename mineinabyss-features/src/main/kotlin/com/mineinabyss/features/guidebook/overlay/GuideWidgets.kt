@@ -84,6 +84,15 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
         label: String? = null, onClick: (() -> Unit)? = null,
     ) = layout.emoteElement(emote, scale, x + w / 2, y, anchorX = 0.5, label = label, onClick = onClick)
 
+    protected fun scaleOf(emote: Emote, height: Double) = (height / layout.textHeight(emote.height, 1f)).toFloat()
+
+    /** Fills the height of the area and is centred in its width */
+    protected fun artwork(emote: Emote, area: Box, depth: Double, id: String? = null) =
+        layout.emoteElement(emote, scaleOf(emote, area.h), area.x + area.w / 2, area.y, anchorX = 0.5, depth = depth, scaleWithDepth = true, id = id)
+
+    /** The spare pixel keeps a column this wide from wrapping the text */
+    protected val TextBlock.width get() = layout.textWidth(lines.maxOf(MinecraftFont::widthWithTags) + 1, scale)
+
     protected fun belowImage(image: String?) = l.top + (image?.let(images::height)?.plus(l.imageGap) ?: 0.0)
 
     /** All of the content is shown at once, since the page shader hides what is outside the clip rows */

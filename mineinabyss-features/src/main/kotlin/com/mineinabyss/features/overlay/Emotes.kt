@@ -2,7 +2,10 @@ package com.mineinabyss.features.overlay
 
 import com.mineinabyss.emojy.config.Emote
 import com.mineinabyss.emojy.emojy
+import com.mineinabyss.idofront.font.Space
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.JoinConfiguration
+import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
 import org.bukkit.Bukkit
 import java.awt.Rectangle
@@ -27,7 +30,13 @@ object Emotes {
     fun get(id: String): Emote = find(id) ?: error("Emojy has no emote named $id")
 
     fun component(emote: Emote, color: TextColor? = null): Component =
-        emote.formattedComponent(insert = false).let { if (color == null) it else it.color(color) }
+        (if (emote.bitmapWidth > 1) joined(emote) else emote.formattedComponent(insert = false)).let { if (color == null) it else it.color(color) }
+
+    /** Takes out the pixel the client leaves after every column */
+    private fun joined(emote: Emote) = Component.join(
+        JoinConfiguration.separator(Component.text(Space.of(-1))),
+        emote.unicodes.single().map { Component.text(it).font(emote.font) },
+    ).color(NamedTextColor.WHITE)
 
     // The client trims transparent columns off the right of a bitmap glyph
     fun width(emote: Emote): Int = bounds(emote).right.roundToInt()

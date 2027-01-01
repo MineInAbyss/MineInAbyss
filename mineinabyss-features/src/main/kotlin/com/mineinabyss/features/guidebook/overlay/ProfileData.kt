@@ -1,6 +1,8 @@
 package com.mineinabyss.features.guidebook.overlay
 
 import com.mineinabyss.components.PlayerData
+import com.mineinabyss.components.guidebook.BestiaryRecords
+import com.mineinabyss.components.guidebook.MobRecord
 import com.mineinabyss.components.layer.VisitedLayers
 import com.mineinabyss.components.playerDataOrNull
 import com.mineinabyss.components.playerprofile.PlayerProfile
@@ -12,6 +14,7 @@ import com.mineinabyss.features.helpers.cachedLuckpermGroups
 import com.mineinabyss.features.helpers.layer
 import com.mineinabyss.features.helpers.linkedDiscordAccount
 import com.mineinabyss.features.helpers.luckpermGroups
+import com.mineinabyss.features.helpers.mobRecords
 import com.mineinabyss.features.helpers.visitedLayers
 import com.mineinabyss.features.overlay.FigureLook
 import com.mineinabyss.features.overlay.Figures
@@ -34,6 +37,7 @@ class ProfileData(
     val groups: List<String>,
     val guild: GuildSummary?,
     val visitedLayers: Set<String>,
+    val mobRecords: Map<String, MobRecord>,
     val layer: String?,
     val look: FigureLook,
 ) {
@@ -52,6 +56,7 @@ fun Player.profileData(guild: GuildSummary?, armor: Boolean = true) = ProfileDat
     groups = cachedLuckpermGroups,
     guild = guild,
     visitedLayers = visitedLayers,
+    mobRecords = mobRecords,
     layer = location.layer?.id,
     look = Figures.look(this, armor),
 )
@@ -74,6 +79,7 @@ private fun OfflinePlayer.savedProfileData(layer: String?) = with(abyss.gearyGlo
         groups = luckpermGroups,
         guild = getGuildSummary(),
         visitedLayers = saved?.decode<VisitedLayers>()?.layers.orEmpty(),
+        mobRecords = saved?.decode<BestiaryRecords>()?.mobs.orEmpty(),
         layer = layer,
         look = FigureLook(ResolvableProfile.resolvableProfile().uuid(uniqueId).build()),
     )

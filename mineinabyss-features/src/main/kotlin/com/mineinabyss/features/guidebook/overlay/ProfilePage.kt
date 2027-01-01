@@ -53,10 +53,7 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent,
     }
 
     private fun figure(ctx: OverlayBook.Screen, shown: ProfileData) =
-        MannequinElement(p.figure.x, p.figure.y, p.figure.w, p.figure.h, ctx.player, shown.look, ctx.state.figureTurn) {
-            ctx.state.figureGrabbed = !ctx.state.figureGrabbed
-            ctx.refresh()
-        }
+        MannequinElement(p.figure.x, p.figure.y, p.figure.w, p.figure.h, ctx.player, shown.look, ctx.state.figureTurn, onClick = ctx::toggleGrab)
 
     private fun picture(ctx: OverlayBook.Screen): PlaneElement {
         val hint = content.profile.backgrounds.hint.takeIf { ctx.state.profileView != ProfileView.BACKGROUNDS }

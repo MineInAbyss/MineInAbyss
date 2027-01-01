@@ -6,6 +6,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage
 fun GuideContent.profileValues(shown: ProfileData, mutedTag: String): Map<String, String> {
     val discovered = discovered(shown.visitedLayers)
     val deepest = layers.layers.lastOrNull { it.id in discovered }
+    val creatures = completion(shown.mobRecords)
     val guild = shown.guild?.run {
         mapOf(
             "guild_name" to escaped(name),
@@ -23,6 +24,9 @@ fun GuideContent.profileValues(shown: ProfileData, mutedTag: String): Map<String
         "deaths" to "${shown.deaths}",
         "since_death" to "${shown.hoursAlive}",
         "deepest_layer" to (deepest?.colored ?: "$mutedTag${profile.noLayer}"),
+        "creatures" to "${creatures.done}",
+        "creatures_total" to "${creatures.total}",
+        "creatures_percent" to "${creatures.percent}",
         "discord" to (shown.discord?.let(::escaped) ?: "$mutedTag${profile.noDiscord}"),
     )
 }

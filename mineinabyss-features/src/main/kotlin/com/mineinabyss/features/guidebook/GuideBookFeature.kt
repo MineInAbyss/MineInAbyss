@@ -9,10 +9,13 @@ import com.mineinabyss.features.AbyssFeatureConfig
 import com.mineinabyss.features.abyss
 import com.mineinabyss.features.guidebook.config.*
 import com.mineinabyss.features.guidebook.overlay.*
+import com.mineinabyss.features.helpers.editMobRecord
+import com.mineinabyss.features.helpers.forgetMobs
 import com.mineinabyss.features.helpers.forgetRevealed
 import com.mineinabyss.features.helpers.forgetVisits
 import com.mineinabyss.features.helpers.generatedConfig
 import com.mineinabyss.features.helpers.markVisited
+import com.mineinabyss.features.helpers.mobRecords
 import com.mineinabyss.features.helpers.revealedLayers
 import com.mineinabyss.features.helpers.visitedLayers
 import com.mineinabyss.features.layers.LayersFeature
@@ -46,8 +49,13 @@ val GuideBookFeature = module("guidebook") {
     single { new(::OverlayBook) }
     singleModule(OverlayFeature)
     listeners(new(::GuideBookListener))
+    val sightings = new(::MobSightings)
+    listeners(sightings)
     gearyWorld { createOpenGuideBookAction(get()) }
-    addCloseable { get<OverlayBook>().closeAll() }
+    addCloseable {
+        sightings.stop()
+        get<OverlayBook>().closeAll()
+    }
 }.mainCommand {
     "profile" {
         description = "Opens a player's profile"
@@ -79,6 +87,39 @@ val GuideBookFeature = module("guidebook") {
                     executes.withPermission(ADMIN_PERMISSION).asPlayer().args("background" to backgroundArg) { background ->
                         player.lock(background)
                         sender.success("Locked ${background.name} for ${player.name}")
+                    }
+                }
+            }
+            "bestiary" {
+                val mobArg = Args.string().oneOf { get<GuideContent>().bestiary.mobs.map { it.id } }
+                "see" {
+                    executes.withPermission(ADMIN_PERMISSION).asPlayer().args("mob" to mobArg) { mob ->
+                        player.editMobRecord(mob) { copy(seen = seen + 1) }
+                        sender.success("Counted $mob as seen once more")
+                    }
+                }
+                "kill" {
+                    executes.withPermission(ADMIN_PERMISSION).asPlayer().args("mob" to mobArg) { mob ->
+                        player.editMobRecord(mob) { copy(seen = maxOf(seen, 1), kills = kills + 1) }
+                        sender.success("Counted $mob as killed once more")
+                    }
+                }
+                "complete" {
+                    executes.withPermission(ADMIN_PERMISSION).asPlayer {
+                        get<GuideContent>().bestiary.mobs.forEach { player.editMobRecord(it.id) { copy(seen = maxOf(seen, 1000), kills = maxOf(kills, 1000)) } }
+                        sender.success("Every creature is known now")
+                    }
+                }
+                "forget" {
+                    executes.withPermission(ADMIN_PERMISSION).asPlayer {
+                        player.forgetMobs()
+                        sender.success("Forgot every creature")
+                    }
+                }
+                "status" {
+                    executes.withPermission(ADMIN_PERMISSION).asPlayer {
+                        val records = player.mobRecords.map { (id, record) -> "$id: seen ${record.seen}, killed ${record.kills}" }
+                        sender.info(records.joinToString("\n").ifEmpty { "No creature seen yet" })
                     }
                 }
             }

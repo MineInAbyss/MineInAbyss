@@ -2,7 +2,6 @@ package com.mineinabyss.features.guidebook.overlay
 
 import com.mineinabyss.components.playerprofile.PlayerProfile
 import com.mineinabyss.features.abyss
-import com.mineinabyss.features.guidebook.config.BestiaryConfig
 import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.guidebook.config.ProfileConfig
 import com.mineinabyss.features.overlay.Box
@@ -23,7 +22,7 @@ class Texture(val name: String, val file: Path, val width: Int, val height: Int)
 class GuideImage(val texture: Texture, val rect: Box, val animation: GuideStyle.Animation? = null, val painted: Boolean = false)
 
 /** Everything in guidebook/textures, where page.png is the book, map.png the layer map and the rest are images a page can show */
-class GuideImages(style: GuideStyle, bestiary: BestiaryConfig, profile: ProfileConfig, plugin: Plugin) {
+class GuideImages(style: GuideStyle, profile: ProfileConfig, plugin: Plugin) {
     private val folder = plugin.dataPath / "guidebook" / "textures"
     private val textures = folder.takeIf { it.isDirectory() }?.listDirectoryEntries("*.png")?.sorted()
         ?.associate { it.nameWithoutExtension to read(it) }
@@ -33,14 +32,12 @@ class GuideImages(style: GuideStyle, bestiary: BestiaryConfig, profile: ProfileC
     val map = required(GuideAssets.MAP)
     val layout = PlaneLayout(aspect = page.width.toDouble() / page.height, scale = style.layout.bookHeight)
 
-    private val cards = bestiary.mobs.mapNotNullTo(mutableSetOf()) { it.card }
     val images = (textures - GuideAssets.PAGE - GuideAssets.MAP).mapValues { (id, texture) ->
         val l = style.layout
         val animation = style.animations[id]
         val frameW = texture.width.toDouble() / (animation?.columns ?: 1)
         val frameH = texture.height.toDouble() / (animation?.rows ?: 1)
-        val (x, y, w) = if (id in cards) Triple(l.card.x, l.card.y, l.card.w) else Triple(l.rightX, l.top, l.rightW)
-        GuideImage(texture, Box(x, y, w, w * layout.aspect * frameH / frameW), animation)
+        GuideImage(texture, Box(l.rightX, l.top, l.rightW, l.rightW * layout.aspect * frameH / frameW), animation)
     }
 
     val backgrounds = profile.backgrounds.entries.mapNotNull { background ->

@@ -19,7 +19,10 @@ open class SpriteElement(
 ) : RetainedElement<TextDisplay>("sprite:$id", placement) {
     private val component get() = Emotes.component(emote, color)
 
-    override fun create(at: Location, player: Player, configure: TextDisplay.() -> Unit) = at.spawnText(player, component, configure)
+    override fun create(at: Location, player: Player, configure: TextDisplay.() -> Unit) = at.spawnText(player, component) {
+        lineWidth = Int.MAX_VALUE
+        configure()
+    }
 
     override fun redraw(display: TextDisplay) = display.text(component)
 

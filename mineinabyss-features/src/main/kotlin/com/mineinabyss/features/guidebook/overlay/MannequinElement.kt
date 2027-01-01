@@ -23,7 +23,7 @@ class MannequinElement(
     private val look: FigureLook,
     private val turn: Float,
     override val onClick: () -> Unit,
-) : PlaneElement {
+) : TurnableElement {
     override val key = "mannequin"
     private var mannequin: Mannequin? = null
     private var backpack: ArmorStand? = null
@@ -102,7 +102,7 @@ class MannequinElement(
         return true
     }
 
-    fun rotate(degrees: Float) {
+    override fun rotate(degrees: Float) {
         val figure = mannequin ?: return
         val yaw = figure.yaw + degrees
         figure.setRotation(yaw, 0f)

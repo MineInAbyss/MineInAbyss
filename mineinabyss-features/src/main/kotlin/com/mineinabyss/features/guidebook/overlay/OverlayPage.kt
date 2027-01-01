@@ -19,6 +19,7 @@ class BookState(var figureTurn: Float) {
     var expandedLayer: String? = null
     var selectedLocation: String? = null
     var selectedMob: String? = null
+    var mobTurn = 0f
     var commandCategory: String? = null
     val scroll = Glide(SCROLL_TICKS)
     var maxScroll = 0.0

@@ -19,8 +19,7 @@ class OverlayPages(style: GuideStyle, images: GuideImages, content: GuideContent
     }
 
     init {
-        val used = content.bestiary.mobs.flatMap { listOfNotNull(it.image, it.card) } + content.gameplay.articles.mapNotNull { it.image } +
-            content.locations.locations.mapNotNull { it.image }
+        val used = content.gameplay.articles.mapNotNull { it.image } + content.locations.locations.mapNotNull { it.image }
         used.filter { it !in images.images }.distinct()
             .forEach { abyss.logger.w("Guidebook image $it has no $it.png in guidebook/textures") }
         style.animations.keys.filter { it !in images.images }

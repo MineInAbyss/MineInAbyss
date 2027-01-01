@@ -1,5 +1,6 @@
 package com.mineinabyss.features.guidebook.overlay
 
+import com.mineinabyss.components.guidebook.MobRecord
 import com.mineinabyss.features.abyss
 import com.mineinabyss.features.guidebook.config.GuideContent
 import com.mineinabyss.features.guidebook.config.GuideLayer
@@ -7,8 +8,9 @@ import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.guidebook.config.MobEntry
 import com.mineinabyss.features.guidebook.config.Tab
 import com.mineinabyss.features.helpers.layer
+import com.mineinabyss.features.helpers.mobRecords
 import com.mineinabyss.features.overlay.Box
-import com.mineinabyss.features.overlay.HoverArea
+import com.mineinabyss.features.overlay.MenuModel
 import com.mineinabyss.features.overlay.MinecraftFont
 import com.mineinabyss.features.overlay.OverlayElement
 import com.mineinabyss.features.overlay.PlaneElement
@@ -18,22 +20,32 @@ import com.mineinabyss.geary.papermc.toGeary
 import com.mineinabyss.geary.papermc.tracking.items.ItemTracking
 import com.mineinabyss.geary.prefabs.PrefabKey
 import com.mineinabyss.idofront.textcomponents.miniMsg
-import net.kyori.adventure.key.Key
-import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 
+/** In degrees, 0 faces the viewer */
+private const val START_TURN = -40f
+private const val MODEL_TOP = 0.17
+private const val MODEL_HEIGHT = 0.27
+private const val TEXT_TOP = MODEL_TOP + MODEL_HEIGHT + 0.02
+
 class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent) : GuideWidgets(style, images, content) {
+    private val config = content.bestiary
+    private val unlocks = config.unlocks
+    private val progress = BestiaryProgress(style, images, content)
     private val failedDrops = mutableSetOf<String>()
 
-    val page = OverlayPage("bestiary", effect = ::bestiaryEffect, selected = { it.selectedMob != null }) { ctx ->
+    val page = OverlayPage("bestiary", selected = { it.selectedMob != null }) { ctx ->
         val state = ctx.state
+        val records = ctx.player.mobRecords
+        val discovered = content.discovered(ctx.player)
         val selected = state.bestiaryLayer
-            ?: ctx.player.location.layer?.id?.takeIf { id -> content.layers.layers.any { it.id == id } }
-            ?: content.bestiary.defaultLayer
-            ?: content.layers.layers.firstOrNull()?.id
-            ?: ""
-        val pages = content.bestiary.mobs
+            ?: ctx.player.location.layer?.id?.takeIf { it in discovered }
+            ?: config.defaultLayer?.takeIf { it in discovered }
+            ?: discovered.firstOrNull()
+        val layer = selected?.let(content::layer)
+        val pages = config.mobs
             .filter { selected in it.layers && it.hostility !in state.hiddenHostilities }
+            .sortedWith(compareBy({ !unlocks.entry.isMet(records[it.id]) }, { !unlocks.stats.isMet(records[it.id]) }, { it.name }))
             .chunked(l.mobsPerPage)
         state.mobPage = state.mobPage.coerceIn(0, pages.lastIndex.coerceAtLeast(0))
         fun selectLayer(id: String) = ctx.navigate {
@@ -41,17 +53,19 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
             mobPage = 0
             selectedMob = null
         }
-        val right = state.selectedMob?.let(content::mob)?.let { mobDetail(ctx, it) } ?: mobList(ctx, content.layer(selected), pages)
         chrome(ctx, Tab.BESTIARY) +
-            column(l.leftX, l.top, l.leftW, heading("$title${content.bestiary.title}")) +
-            layerColumn(ctx, l.layerColumnW, selected, onSelect = ::selectLayer) +
+            column(l.leftX, l.top, l.leftW, heading("$title${config.title}")) +
+            layerColumn(ctx, l.layerColumnW, selected.orEmpty(), known = discovered, onSelect = ::selectLayer) +
             filterColumn(ctx) +
-            right
+            layer?.let { progress.bars(it, records) }.orEmpty() +
+            (state.selectedMob?.let(content::mob)?.let { mobDetail(ctx, it, records[it.id], discovered) } ?: mobList(ctx, layer, pages, records))
     }
+
+    private fun nameOf(mob: MobEntry, record: MobRecord?) = if (unlocks.stats.isMet(record)) mob.colored else "<${mob.color}>${config.unknown}"
 
     private fun filterColumn(ctx: OverlayBook.Screen): List<PlaneElement> {
         val hidden = ctx.state.hiddenHostilities
-        val filters = content.bestiary.hostilities.map { (id, name) ->
+        val filters = config.hostilities.map { (id, name) ->
             val box = if (id in hidden) t.unchecked else t.checked
             small("$box $name") {
                 if (!hidden.remove(id)) hidden.add(id)
@@ -62,11 +76,24 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
         return column(x, l.top + l.headingGap, l.leftX + l.leftW - x, filters)
     }
 
-    private fun mobList(ctx: OverlayBook.Screen, layer: GuideLayer, pages: List<List<MobEntry>>): List<PlaneElement> {
+    private fun mobList(ctx: OverlayBook.Screen, layer: GuideLayer?, pages: List<List<MobEntry>>, records: Map<String, MobRecord>): List<PlaneElement> {
+        if (layer == null) return column(l.rightX, l.top, l.rightW, body(config.undiscovered))
+
         val entries = pages.getOrNull(ctx.state.mobPage).orEmpty()
-            .map { mob -> link(mob.colored) { ctx.navigate { selectedMob = mob.id } } }
-            .ifEmpty { listOf(body(content.bestiary.empty)) }
-        return column(l.rightX, l.top, l.rightW, listOf(heading(layer.colored)) + entries) + pager(ctx, pages.size)
+            .map { mob ->
+                val record = records[mob.id]
+                if (!unlocks.entry.isMet(record)) return@map body("$muted${config.unknown}")
+
+                val mark = if (unlocks.areMet(record)) " ${config.completion.mark}" else ""
+                link("${nameOf(mob, record)}$mark") {
+                    ctx.navigate {
+                        selectedMob = mob.id
+                        mobTurn = START_TURN
+                    }
+                }
+            }
+            .ifEmpty { listOf(body(config.empty)) }
+        return column(l.rightX, l.top, l.rightW, listOf(heading(layer.colored)) + entries) + pager(ctx, pages.size) + progress.seal(layer, records)
     }
 
     private fun pager(ctx: OverlayBook.Screen, pages: Int): List<PlaneElement> {
@@ -85,40 +112,46 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
         )
     }
 
-    private fun mobDetail(ctx: OverlayBook.Screen, mob: MobEntry): List<PlaneElement> {
-        if (mob.card != null) return cardDrops(ctx, mob)
-        val b = content.bestiary
-        val located = mob.layers.joinToString(", ") { content.layer(it).colored }
-        val stars = "<${c.danger}>${b.star.repeat(mob.danger)}<${c.starEmpty}>${b.star.repeat(b.maxDanger - mob.danger)}"
+    private fun mobDetail(ctx: OverlayBook.Screen, mob: MobEntry, record: MobRecord?, discovered: Set<String>): List<PlaneElement> {
+        val located = mob.layers.joinToString(", ") { if (it in discovered) content.layer(it).colored else "$muted${content.layers.unknownLayer}$ink" }
+        val blocks = buildList {
+            add(small("$title${config.located} $ink$located"))
+            addAll(statsOf(ctx, mob, record))
+            add(body(if (unlocks.lore.isMet(record)) mob.behaviour else "$muted${config.unknown}"))
+            addAll(buttons(ctx, mob.buttons))
+        }
+        val text = column(l.rightX, TEXT_TOP, l.rightW, blocks)
+        return scrolled(ctx, column(l.rightX, l.top, l.rightW, heading(nameOf(mob, record))) + listOfNotNull(figure(ctx, mob)) + text)
+    }
+
+    private fun statsOf(ctx: OverlayBook.Screen, mob: MobEntry, record: MobRecord?): List<TextBlock> {
+        if (!unlocks.stats.isMet(record)) return listOf(
+            small("$title${config.danger} $muted${config.unknown}   ${config.healthIcon} ${config.unknown}"),
+            small("$title${config.drops} $muted${config.unknown}"),
+        )
+
+        val stars = "<${c.danger}>${config.star.repeat(mob.danger)}<${c.starEmpty}>${config.star.repeat(config.maxDanger - mob.danger)}"
         val drops = mob.drops.mapIndexed { i, key ->
             val item = dropItem(ctx.player, key)
             if (item != null) TextBlock(emptyList(), s.body, item = item, tooltip = { item.tooltipFor(ctx.player) })
             else body(dropName(key) + if (i < mob.drops.lastIndex) "," else "")
         }
-        val blocks = listOf(
-            heading(mob.colored),
-            small("$title${b.located} $ink$located"),
-            small("$title${b.danger} $stars   <${c.danger}>${b.healthIcon} $ink${mob.health}"),
-            TextBlock(emptyList(), s.body, row = listOf(body("$title${b.drops}")) + drops),
-            body(mob.behaviour),
-        ) + buttons(ctx, mob.buttons)
-        return scrolled(ctx, column(l.rightX, belowImage(mob.image), l.rightW, blocks))
+        return listOfNotNull(
+            small("$title${config.danger} $stars   <${c.danger}>${config.healthIcon} $ink${mob.health}"),
+            TextBlock(emptyList(), s.body, row = listOf(body("$title${config.drops}")) + drops).takeIf { drops.isNotEmpty() },
+        )
     }
 
-    private fun cardDrops(ctx: OverlayBook.Screen, mob: MobEntry) = mob.drops.mapIndexed { i, key ->
-        val slot = l.card.dropSlot
-        HoverArea("drop:$key", Box(slot.x + i * slot.w, slot.y, slot.w, slot.h)) { dropTooltip(ctx.player, key) }
+    private fun figure(ctx: OverlayBook.Screen, mob: MobEntry): PlaneElement? {
+        val blueprint = MenuModel.blueprint(mob.model.blueprint ?: mob.id) ?: return null
+
+        return MobModelElement(Box(l.rightX, MODEL_TOP, l.rightW, MODEL_HEIGHT), mob.model, blueprint, ctx.state.mobTurn, onClick = ctx::toggleGrab)
     }
 
     private fun dropName(key: String) = key.substringAfter(':').replace('_', ' ')
-
-    private fun dropTooltip(player: Player, key: String) =
-        dropItem(player, key)?.tooltipFor(player) ?: listOf(Component.text(dropName(key).replaceFirstChar(Char::uppercase)))
 
     private fun dropItem(player: Player, key: String) =
         runCatching { player.world.toGeary().getAddon(ItemTracking).createItem(PrefabKey.of(key)) }
             .onFailure { if (failedDrops.add(key)) abyss.logger.w("Guidebook drop $key failed to turn into an item: $it") }
             .getOrNull()
-
-    private fun bestiaryEffect(ctx: OverlayBook.Screen): Key? = ctx.state.selectedMob?.let(content::mob)?.run { card ?: image }?.let(GuideAssets::effect)
 }

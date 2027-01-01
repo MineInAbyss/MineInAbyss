@@ -1,10 +1,16 @@
 package com.mineinabyss.features.guidebook.config
 
+import com.mineinabyss.components.guidebook.MobRecord
 import com.mineinabyss.features.abyss
 import com.mineinabyss.features.helpers.visitedLayers
 import org.bukkit.entity.Player
 
 enum class Tab { PROFILE, LOCATIONS, BESTIARY, GAMEPLAY }
+
+class Completion(val done: Int, val total: Int) {
+    val percent get() = if (total == 0) 0 else done * 100 / total
+    val isFull get() = total > 0 && done == total
+}
 
 class GuideContent(
     private val style: GuideStyle,
@@ -25,8 +31,18 @@ class GuideContent(
         }
     }
 
+    private val mobsByType = bestiary.mobs.flatMap { mob -> mob.types.ifEmpty { listOf("mm:${mob.id}") }.map { it to mob } }.toMap()
+
+    fun mobOf(types: List<String>) = types.firstNotNullOfOrNull(mobsByType::get)
     fun layer(id: String) = layers.layers.firstOrNull { it.id == id } ?: GuideLayer(id, id, style.colors.muted)
     fun mob(id: String) = bestiary.mobs.firstOrNull { it.id == id }
+
+    /** @param layer null for all of them */
+    fun completion(records: Map<String, MobRecord>, layer: String? = null): Completion {
+        val mobs = bestiary.mobs.filter { layer == null || layer in it.layers }
+        return Completion(mobs.count { bestiary.unlocks.areMet(records[it.id]) }, mobs.size)
+    }
+
     fun background(id: String) = profile.backgrounds.entries.firstOrNull { it.id == id }
 
     fun tabTitle(tab: Tab) = when (tab) {

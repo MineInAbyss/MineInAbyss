@@ -119,7 +119,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         }
 
         override fun scroll(session: OverlaySession, notches: Int) {
-            if (session.hovered is MannequinElement) return spin(session, notches * style.input.figureSpin)
+            if (session.hovered is TurnableElement) return spin(session, notches * style.input.figureSpin)
             val next = (state.scroll.target + notches * style.input.scrollStep).coerceIn(0.0, state.maxScroll)
             if (next == state.scroll.target) return
             state.scroll.glideTo(next)
@@ -133,12 +133,17 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
 
         override fun drag(session: OverlaySession, yaw: Float, pitch: Float) = spin(session, yaw * style.input.figureDrag)
 
+        fun toggleGrab() {
+            state.figureGrabbed = !state.figureGrabbed
+            refresh()
+        }
+
         private val OverlaySession.allElements get() = elements + mirror
 
-        private fun figures(session: OverlaySession) = session.allElements.filterIsInstance<MannequinElement>()
+        private fun figures(session: OverlaySession) = session.allElements.filterIsInstance<TurnableElement>()
 
         private fun spin(session: OverlaySession, degrees: Float) {
-            state.figureTurn += degrees
+            if (state.selectedMob != null) state.mobTurn += degrees else state.figureTurn += degrees
             figures(session).forEach { it.rotate(degrees) }
         }
 
