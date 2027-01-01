@@ -7,7 +7,10 @@ import com.mineinabyss.features.helpers.ShorthandItemStack
 import com.mineinabyss.geary.actions.Tasks
 import kotlinx.serialization.Serializable
 
-/** @property rewards Handed out once per player along with onComplete, a reset does not bring them back */
+/**
+ * @property rewards Handed out once per player along with onComplete, a reset does not bring them back
+ * @property hidden Completes without a message or toast, for unlocking things that are not on the map
+ */
 @Serializable
 data class Advancement(
     val id: String,
@@ -17,6 +20,7 @@ data class Advancement(
     val conditions: List<GoalCondition> = emptyList(),
     val rewards: List<ShorthandItemStack> = emptyList(),
     val onComplete: Tasks? = null,
+    val hidden: Boolean = false,
 ) {
     fun toGoal() = Goal(id, name, description, conditions)
 }

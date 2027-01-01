@@ -1,6 +1,7 @@
 package com.mineinabyss.features.guidebook.config
 
 import com.mineinabyss.features.abyss
+import com.mineinabyss.features.helpers.Cost
 import com.mineinabyss.idofront.commands.brigadier.IdoCommand.Companion.hasPermissionRecursive
 import com.mineinabyss.idofront.serialization.StringsSerializer
 import kotlinx.serialization.EncodeDefault
@@ -36,6 +37,8 @@ class ProfileConfig(
         val climbDenied: String = "You cannot toggle climbing",
         val unknownPlayer: String = "That player has never been here",
         val backgroundUnlocked: String = "New profile background: {name}",
+        val backgroundBought: String = "You bought the background {name} for {cost}",
+        val backgroundTooExpensive: String = "You need {cost} for this background",
     )
 
     @Serializable
@@ -45,11 +48,13 @@ class ProfileConfig(
         val inUse: String = "<green>In use",
         val use: String = "<gray>Click to use",
         val locked: String = "<red>Locked",
+        val buy: String = "<gray>Click to buy for {cost}",
+        val confirmBuy: String = "<yellow>Click again to buy for {cost}",
         val entries: List<ProfileBackground> = emptyList(),
     ) {
         init {
             requireUniqueIds("background", entries.map { it.id })
-            require(entries.firstOrNull()?.locked == null) { "The first guidebook background is the default one and cannot be locked" }
+            require(entries.firstOrNull()?.isLocked != true) { "The first guidebook background is the default one and cannot be locked" }
         }
     }
 
@@ -81,10 +86,17 @@ class ProfileButton(val emote: String, val hint: String, val actions: List<Guide
 
 /**
  * @property id Also the emote
- * @property locked Tells how to unlock it, null when everyone has it
+ * @property locked Tells how to unlock it
  */
 @Serializable
-class ProfileBackground(val id: String, val name: String, @EncodeDefault(Mode.NEVER) val locked: String? = null)
+class ProfileBackground(
+    val id: String,
+    val name: String,
+    @EncodeDefault(Mode.NEVER) val locked: String? = null,
+    @EncodeDefault(Mode.NEVER) val cost: Cost? = null,
+) {
+    val isLocked get() = locked != null || cost != null
+}
 
 @Serializable
 class StatSection(

@@ -1,16 +1,20 @@
 package com.mineinabyss.features.guidebook.overlay
 
+import com.mineinabyss.features.guidebook.buy
 import com.mineinabyss.features.guidebook.config.GuideContent
 import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.guidebook.config.ProfileBackground
 import com.mineinabyss.features.guidebook.editProfile
 import com.mineinabyss.features.guidebook.hasUnlocked
 import com.mineinabyss.features.guidebook.profile
+import com.mineinabyss.features.helpers.Cost
 import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.Emotes
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.PlaneLayout
 import com.mineinabyss.features.overlay.emoteElement
+import com.mineinabyss.idofront.messaging.error
+import com.mineinabyss.idofront.messaging.success
 import com.mineinabyss.idofront.textcomponents.miniMsg
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextColor
@@ -59,30 +63,55 @@ class BackgroundGallery(style: GuideStyle, images: GuideImages, content: GuideCo
                 picture, scaleOf(picture, area.h * (frame.height - 2 * border) / frame.height),
                 area.x + area.w / 2, area.y + area.h / 2, anchorX = 0.5, anchorY = 0.5,
                 color = LOCKED_TINT.takeUnless { owned },
-                tooltip = { tooltip(background, used, owned) },
+                tooltip = { tooltip(ctx, background, used, owned) },
                 hit = area,
                 growsOnHover = false,
                 id = "background:${background.id}",
-                onClick = { use(ctx, background) }.takeIf { owned },
+                onClick = { if (owned) use(ctx, background) else buy(ctx, background) }.takeIf { owned || background.cost != null },
             ),
             if (owned) null else padlock(background, area),
         )
     }
 
-    private fun tooltip(background: ProfileBackground, used: Boolean, owned: Boolean): List<Component> {
+    private fun tooltip(ctx: OverlayBook.Screen, background: ProfileBackground, used: Boolean, owned: Boolean): List<Component> {
         val texts = content.profile.backgrounds
         val status = when {
             used -> texts.inUse
             owned -> texts.use
             else -> texts.locked
         }
-        return listOfNotNull(background.name, status, background.locked.takeUnless { owned }).map { it.miniMsg() }
+        val buyText = if (ctx.state.confirmingBackground == background.id) texts.confirmBuy else texts.buy
+        val price = background.cost?.let { buyText.filledFor(background, it) }
+        val howToUnlock = if (owned) emptyList() else listOfNotNull(background.locked, price)
+        return (listOf(background.name, status) + howToUnlock).map { it.miniMsg() }
     }
 
     private fun use(ctx: OverlayBook.Screen, background: ProfileBackground) {
+        ctx.state.confirmingBackground = null
         ctx.player.editProfile { copy(background = background.id) }
         ctx.refresh()
     }
+
+    private fun buy(ctx: OverlayBook.Screen, background: ProfileBackground) {
+        val cost = background.cost ?: return
+        val messages = content.profile.messages
+        if (!cost.canAfford(ctx.player)) {
+            ctx.state.confirmingBackground = null
+            ctx.player.error(messages.backgroundTooExpensive.filledFor(background, cost))
+            return ctx.refresh()
+        }
+
+        if (ctx.state.confirmingBackground != background.id) {
+            ctx.state.confirmingBackground = background.id
+            return ctx.refresh()
+        }
+        if (!ctx.player.buy(background)) return
+        ctx.player.success(messages.backgroundBought.filledFor(background, cost))
+        use(ctx, background)
+    }
+
+    private fun String.filledFor(background: ProfileBackground, cost: Cost) =
+        replace("{name}", background.name).replace("{cost}", cost.describe())
 
     private fun padlock(background: ProfileBackground, area: Box): PlaneElement {
         val emote = Emotes.get(GuideAssets.LOCKED)

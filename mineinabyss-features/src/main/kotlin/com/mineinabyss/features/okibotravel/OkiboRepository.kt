@@ -12,6 +12,7 @@ import com.mineinabyss.components.editPlayerData
 import com.mineinabyss.components.okibotravel.OkiboLineStation
 import com.mineinabyss.components.playerDataOrNull
 import com.mineinabyss.features.abyss
+import com.mineinabyss.features.goals.PlayerGearyActionEvent
 import com.mineinabyss.idofront.messaging.ComponentLogger
 import com.mineinabyss.idofront.time.ticks
 import kotlinx.coroutines.delay
@@ -23,6 +24,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 private const val TRAIN_NAME = "OkiboCartPaid"
+private const val RIDE_ACTION = "okibo_ride"
 const val OKIBO_TAG = "okibo"
 
 sealed interface TravelResult {
@@ -93,6 +95,7 @@ class OkiboRepository(
             isManualMovementAllowed = true
         }
         train.head().addPassengerForced(player)
+        PlayerGearyActionEvent(player, RIDE_ACTION).callEvent()
 
         logger.i("A train has been spawned at ${from.id} and is heading to ${to.id}!")
         return true

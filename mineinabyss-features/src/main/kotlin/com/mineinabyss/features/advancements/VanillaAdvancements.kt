@@ -53,7 +53,7 @@ class VanillaAdvancements(private val config: AdvancementsConfig, map: Advanceme
 
     private fun definitions() = buildMap {
         put(ROOT, definition())
-        config.advancements.forEach { put(keyOf(it.id), toast(it)) }
+        config.advancements.filterNot { it.hidden }.forEach { put(keyOf(it.id), toast(it)) }
         // A hidden advancement that is not done draws nothing in its tab, and the done one below it is what makes the server send it
         put(EMPTY_TAB, emptyTab())
         put(keyOf("empty_tab/shown"), definition(EMPTY_TAB, criterion = "joined", trigger = "minecraft:tick"))

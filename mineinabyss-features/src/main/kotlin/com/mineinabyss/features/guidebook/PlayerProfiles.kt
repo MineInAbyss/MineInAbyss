@@ -15,13 +15,21 @@ fun Player.editProfile(edit: PlayerProfile.() -> PlayerProfile) = toGeary().setP
 
 private val ProfileBackground.unlockKey get() = "background:$id"
 
-fun Player.hasUnlocked(background: ProfileBackground) = background.locked == null || background.unlockKey in unlocks
+fun Player.hasUnlocked(background: ProfileBackground) = !background.isLocked || background.unlockKey in unlocks
 
 /** @return Whether the player can use it from now on and could not before */
 fun Player.unlock(background: ProfileBackground): Boolean {
     val isNew = !hasUnlocked(background)
     unlock(background.unlockKey)
     return isNew
+}
+
+/** @return Whether the player has it now, it is free when they already had it */
+fun Player.buy(background: ProfileBackground): Boolean {
+    if (hasUnlocked(background)) return true
+    val paid = background.cost?.take(this) == true
+    if (paid) unlock(background)
+    return paid
 }
 
 fun Player.lock(background: ProfileBackground) {

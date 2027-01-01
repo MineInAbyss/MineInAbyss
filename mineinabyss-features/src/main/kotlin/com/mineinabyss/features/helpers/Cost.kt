@@ -10,12 +10,14 @@ import org.bukkit.inventory.ItemStack
 @Serializable
 class Cost(
     val orthCoins: Int = 0,
+    val mittyTokens: Int = 0,
     val items: List<ShorthandItemStack> = emptyList(),
 ) {
     private fun itemStacks(): List<ItemStack>? = items.map { it.toItemStackOrNull() ?: return null }
 
     fun canAfford(player: Player): Boolean {
         if (orthCoins > 0 && (player.playerDataOrNull?.orthCoinsHeld ?: 0) < orthCoins) return false
+        if (mittyTokens > 0 && (player.playerDataOrNull?.mittyTokensHeld ?: 0) < mittyTokens) return false
         val stacks = itemStacks() ?: return false
         return stacks.all { stack -> player.similarItemAmount(stack) >= stacks.filter { it.isSimilar(stack) }.sumOf { it.amount } }
     }
@@ -23,16 +25,20 @@ class Cost(
     fun take(player: Player): Boolean {
         if (!canAfford(player)) return false
         if (orthCoins > 0) player.editPlayerData { orthCoinsHeld -= orthCoins }
+        if (mittyTokens > 0) player.editPlayerData { mittyTokensHeld -= mittyTokens }
 
         itemStacks()?.forEach { player.removeSimilar(it, it.amount) }
         return true
     }
 
     fun describe(): String {
-        val parts = (itemStacks() ?: return "unavailable").map { "${it.amount}x ${it.effectiveName().toPlainText()}" }
-        val coins = if (orthCoins > 0) listOf("$orthCoins Orth Coins") else emptyList()
+        val stacks = itemStacks() ?: return "unavailable"
 
-        return (parts + coins).joinToString(", ").ifEmpty { "free" }
+        return buildList {
+            stacks.forEach { add("${it.amount}x ${it.effectiveName().toPlainText()}") }
+            if (orthCoins > 0) add("$orthCoins :cosmetic_orth_coin:")
+            if (mittyTokens > 0) add("$mittyTokens :cosmetic_mitty_token:")
+        }.joinToString(", ").ifEmpty { "free" }
     }
 }
 

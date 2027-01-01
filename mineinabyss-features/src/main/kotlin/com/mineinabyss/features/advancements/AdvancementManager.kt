@@ -28,9 +28,12 @@ class AdvancementManager(
     fun isUnlocked(player: Player, id: String) = requiresOf(id).all { isCompleted(player, it) }
 
     fun onComplete(player: Player, goal: Goal) {
-        player.success("Advancement unlocked: ${goal.name}")
-        vanilla.award(player, goal.id)
-        config.byId(goal.id)?.let { grantRewards(player, it) }
+        val advancement = config.byId(goal.id) ?: return
+        if (!advancement.hidden) {
+            player.success("Advancement unlocked: ${advancement.name}")
+            vanilla.award(player, advancement.id)
+        }
+        grantRewards(player, advancement)
         repository.completeReady(player)
     }
 

@@ -49,6 +49,7 @@ class ProfilePage(style: GuideStyle, images: GuideImages, content: GuideContent,
 
     private fun OverlayBook.Screen.toggle(view: ProfileView) = navigate {
         profileView = if (profileView == view) ProfileView.STATS else view
+        confirmingBackground = null
     }
 
     private fun figure(ctx: OverlayBook.Screen, shown: ProfileData) =

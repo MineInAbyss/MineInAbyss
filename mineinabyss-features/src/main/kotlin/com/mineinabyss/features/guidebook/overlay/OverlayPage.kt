@@ -10,6 +10,9 @@ enum class ProfileView { STATS, BACKGROUNDS, SETTINGS, HELP }
 
 class BookState(var figureTurn: Float) {
     var profileView = ProfileView.STATS
+
+    /** The background a second click buys */
+    var confirmingBackground: String? = null
     var bestiaryLayer: String? = null
     val hiddenHostilities = mutableSetOf<String>()
     var mobPage = 0
