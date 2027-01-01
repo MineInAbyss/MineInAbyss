@@ -83,8 +83,7 @@ class MobEntry(
  * @property total Names the line over every layer
  * @property count Right of the name, {done}, {total} and {percent} are filled in
  * @property complete Takes the place of count once nothing is missing
- * @property seal Below the seal on the page of a layer without anything missing
- * @property mark Behind the name of a recorded creature
+ * @property seal Hover text of the seal a layer without anything missing gets
  * @property color Of the line over every layer, the other one has the color of its layer
  */
 @Serializable
@@ -93,13 +92,26 @@ class CompletionStyle(
     val count: String = "{done} of {total}, {percent}%",
     val complete: String = "<gradient:#c4553a:#d9a520:#2f8f96><b>100%",
     val seal: String = "<gradient:#c4553a:#d9a520:#2f8f96><b>Complete",
-    val mark: String = "<#2a7a2a>✔",
     val color: String = "#ffc94a",
 ) {
     init {
         requireColors(color)
     }
 }
+
+/**
+ * Second line of the tooltip in the gallery
+ * @property unseen Before a creature's entry is unlocked
+ * @property nameless Before its name is
+ * @property kills Before its lore is, {done} and {total} are filled in
+ */
+@Serializable
+class MobHints(
+    val unseen: String = "<gray>Not seen yet",
+    val nameless: String = "<gray>Not killed yet",
+    val kills: String = "<gray>{done} of {total} kills",
+    val recorded: String = "<green>Recorded",
+)
 
 /**
  * @property defaultLayer Shown to players outside every layer, the first layer they have been to when unset or not reached yet
@@ -111,6 +123,7 @@ class BestiaryConfig(
     val hostilities: Map<String, String> = emptyMap(),
     val unlocks: MobUnlocks = MobUnlocks(),
     val completion: CompletionStyle = CompletionStyle(),
+    val hints: MobHints = MobHints(),
     val mobs: List<MobEntry> = emptyList(),
     val empty: String = "<i>No creatures match.",
     val undiscovered: String = "<i>Creatures are recorded here once you have been to their layer.",

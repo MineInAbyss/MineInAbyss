@@ -60,9 +60,11 @@ class GuideStyle(
         val dimmed: String = "#a8a8a8",
         val marked: String = "#2a7a2a",
         val summary: String = "#3a3a3a",
+        val smudge: String = "#221612",
+        val scrollbar: String = "#b9804a",
     ) {
         init {
-            requireColors(ink, title, link, muted, danger, starEmpty, dimmed, marked, summary)
+            requireColors(ink, title, link, muted, danger, starEmpty, dimmed, marked, summary, smudge, scrollbar)
         }
     }
 
@@ -92,18 +94,16 @@ class GuideStyle(
         val tabSpacing: Double = 0.03,
         val tabOverlap: Double = 0.03,
         val slotGap: Double = 0.01,
-        val mobsPerPage: Int = 6,
         val placesTop: Double = 0.1,
         val scrollMargin: Double = 0.01,
         val profile: Profile = Profile(),
+        val bestiary: Bestiary = Bestiary(),
         val mapIcons: MapIcons = MapIcons(),
-        val pager: Pager = Pager(),
         val backTag: BackTag = BackTag(),
     ) {
         init {
             require(bookHeight > 0 && bookHeight <= 1) { "Guidebook bookHeight must be above 0 and at most 1" }
             require(clipTop < clipBottom) { "Guidebook clipTop must be above clipBottom" }
-            require(mobsPerPage > 0) { "Guidebook mobsPerPage must be positive" }
         }
     }
 
@@ -133,10 +133,31 @@ class GuideStyle(
         val gallery: Slot = Slot(0.535, 0.18, 0.38, 0.75),
         val galleryColumns: Int = 3,
         val galleryGap: Double = 0.011,
-        val scrollbar: Slot = Slot(0.928, 0.108, 0.02, 0.787),
+        val scrollbar: Slot = Slot(0.934, 0.122, 0.008, 0.756),
     ) {
         init {
             require(galleryColumns > 0) { "Guidebook galleryColumns must be positive" }
+        }
+    }
+
+    /**
+     * @property columnGap In page widths, rowGap is in page heights
+     * @property mark Height of the one on a recorded creature, the width follows the texture
+     * @property blur Of creatures without a name yet, in page heights
+     */
+    @Serializable
+    class Bestiary(
+        val gallery: Slot = Slot(0.535, 0.215, 0.38, 0.71),
+        val columns: Int = 4,
+        val rows: Int = 4,
+        val columnGap: Double = 0.0104,
+        val rowGap: Double = 0.033,
+        val mark: Double = 0.041,
+        val blur: Double = 0.0055,
+        val scrollbar: Slot = Slot(0.9295, 0.122, 0.008, 0.756),
+    ) {
+        init {
+            require(columns > 0 && rows > 0) { "Guidebook bestiary columns and rows must be positive" }
         }
     }
 
@@ -176,10 +197,6 @@ class GuideStyle(
     @Serializable
     class MapIcons(val gap: Double = 0.008, val width: Double = 0.03, val hereWidth: Double = 0.027)
 
-    /** Offsets from the right edge of the right page and from the bottom of the book */
-    @Serializable
-    class Pager(val previousX: Double = 0.1, val nextX: Double = 0.05, val y: Double = 0.12)
-
     /** Offsets from the bottom right corner of the book */
     @Serializable
     class BackTag(val x: Double = 0.03, val y: Double = 0.026)
@@ -214,10 +231,6 @@ class GuideStyle(
     class Text(
         val back: String = "Back",
         val close: String = "Close",
-        val previous: String = "Previous",
-        val next: String = "Next",
-        val previousGlyph: String = "▲",
-        val nextGlyph: String = "▼",
         val checked: String = "☑",
         val unchecked: String = "☐",
         val unknown: String = "☐",

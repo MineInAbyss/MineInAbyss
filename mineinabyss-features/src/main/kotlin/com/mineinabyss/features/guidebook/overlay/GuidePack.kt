@@ -46,7 +46,7 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
 
     private fun zip(): ByteArray {
         val shown = images.images.values + images.backgrounds.values
-        val chains = mapOf(GuideAssets.PAGE to chain(), GuideAssets.MAP to chain(map = true)) +
+        val chains = mapOf(GuideAssets.PAGE to chain(), GuideAssets.MAP to chain(map = true), GuideAssets.GALLERY to chain(gallery = true)) +
             shown.associate { it.texture.name to chain(it) }
         val textures = shown.map { it.texture } + images.page + images.map
         val bytes = ByteArrayOutputStream()
@@ -64,7 +64,7 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
         return bytes.toByteArray()
     }
 
-    private fun chain(image: GuideImage? = null, map: Boolean = false) = buildJsonObject {
+    private fun chain(image: GuideImage? = null, map: Boolean = false, gallery: Boolean = false) = buildJsonObject {
         putJsonObject("targets") {
             putJsonObject("swap") {}
             putJsonObject("blurred") {}
@@ -76,7 +76,7 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
             if (map) fogScan()
             blur()
             fill()
-            page(image)
+            page(image, gallery)
             if (map) map()
             pass("minecraft:post/blit", listOf(target("In", if (map) "blurred" else "swap")), MAIN, "BlitConfig", "ColorModulate" to listOf(1.0, 1.0, 1.0, 1.0))
         }
@@ -125,10 +125,15 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
         "Cutoff" to GuideAssets.SHADER_CUTOFF,
     )
 
-    private fun JsonArrayBuilder.page(image: GuideImage?) {
+    private fun JsonArrayBuilder.page(image: GuideImage?, gallery: Boolean) {
         val animation = image?.animation
         val painted = image?.painted == true
-        val rightClip = if (painted) l.profile.gallery.run { listOf(y, y + h) } else listOf(l.clipTop, l.clipBottom)
+        val window = when {
+            painted -> l.profile.gallery.box
+            gallery -> l.bestiary.gallery.box
+            else -> null
+        }
+        val rightClip = window?.run { listOf(y, y + h) } ?: listOf(l.clipTop, l.clipBottom)
         val inputs = listOf(
             target("In", MAIN), depth(), target("Blur", "blurred"), target("Scroll", "scroll"),
             texture("Page", images.page),
@@ -156,6 +161,8 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
             "CoverWidth" to l.coverWidth,
             "Painted" to if (painted) 1 else 0,
             "ClipFade" to 0.0,
+            "BlurredFrom" to GuideAssets.BLURRED_FROM,
+            "ContentBlur" to if (gallery) l.bestiary.blur else 0.0,
         )
     }
 

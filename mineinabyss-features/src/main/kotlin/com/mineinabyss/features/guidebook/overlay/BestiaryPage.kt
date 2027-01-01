@@ -10,16 +10,23 @@ import com.mineinabyss.features.guidebook.config.Tab
 import com.mineinabyss.features.helpers.layer
 import com.mineinabyss.features.helpers.mobRecords
 import com.mineinabyss.features.overlay.Box
+import com.mineinabyss.features.overlay.HOVER_GROWTH
 import com.mineinabyss.features.overlay.MenuModel
-import com.mineinabyss.features.overlay.MinecraftFont
-import com.mineinabyss.features.overlay.OverlayElement
+import com.mineinabyss.features.overlay.Emotes
 import com.mineinabyss.features.overlay.PlaneElement
+import com.mineinabyss.features.overlay.PlaneLayout
+import com.mineinabyss.features.overlay.SpriteElement
 import com.mineinabyss.features.overlay.TextBlock
 import com.mineinabyss.features.overlay.tooltipFor
 import com.mineinabyss.geary.papermc.toGeary
 import com.mineinabyss.geary.papermc.tracking.items.ItemTracking
 import com.mineinabyss.geary.prefabs.PrefabKey
 import com.mineinabyss.idofront.textcomponents.miniMsg
+import com.ticxo.modelengine.api.generator.blueprint.ModelBlueprint
+import kotlin.math.ceil
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextColor
+import org.bukkit.Color
 import org.bukkit.entity.Player
 
 /** In degrees, 0 faces the viewer */
@@ -28,13 +35,19 @@ private const val MODEL_TOP = 0.17
 private const val MODEL_HEIGHT = 0.27
 private const val TEXT_TOP = MODEL_TOP + MODEL_HEIGHT + 0.02
 
+/** In rows, for a scroll that ends a hair beside one */
+private const val ROUNDING = 1e-6
+private const val MARK_DISTANCE = PlaneLayout.PLANE_DISTANCE - 0.02
+
 class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent) : GuideWidgets(style, images, content) {
     private val config = content.bestiary
     private val unlocks = config.unlocks
     private val progress = BestiaryProgress(style, images, content)
     private val failedDrops = mutableSetOf<String>()
+    private val smudge = Color.fromRGB(TextColor.fromHexString(c.smudge)!!.value())
+    private val missingModels = mutableSetOf<String>()
 
-    val page = OverlayPage("bestiary", selected = { it.selectedMob != null }) { ctx ->
+    val page = OverlayPage("bestiary", effect = { if (it.state.selectedMob == null) GuideAssets.gallery else null }, selected = { it.selectedMob != null }) { ctx ->
         val state = ctx.state
         val records = ctx.player.mobRecords
         val discovered = content.discovered(ctx.player)
@@ -43,22 +56,19 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
             ?: config.defaultLayer?.takeIf { it in discovered }
             ?: discovered.firstOrNull()
         val layer = selected?.let(content::layer)
-        val pages = config.mobs
+        val mobs = config.mobs
             .filter { selected in it.layers && it.hostility !in state.hiddenHostilities }
             .sortedWith(compareBy({ !unlocks.entry.isMet(records[it.id]) }, { !unlocks.stats.isMet(records[it.id]) }, { it.name }))
-            .chunked(l.mobsPerPage)
-        state.mobPage = state.mobPage.coerceIn(0, pages.lastIndex.coerceAtLeast(0))
         fun selectLayer(id: String) = ctx.navigate {
             bestiaryLayer = id
-            mobPage = 0
             selectedMob = null
         }
         chrome(ctx, Tab.BESTIARY) +
             column(l.leftX, l.top, l.leftW, heading("$title${config.title}")) +
             layerColumn(ctx, l.layerColumnW, selected.orEmpty(), known = discovered, onSelect = ::selectLayer) +
             filterColumn(ctx) +
-            layer?.let { progress.bars(it, records) }.orEmpty() +
-            (state.selectedMob?.let(content::mob)?.let { mobDetail(ctx, it, records[it.id], discovered) } ?: mobList(ctx, layer, pages, records))
+            layer?.let { progress.bars(it, records) + progress.seal(it, records) }.orEmpty() +
+            (state.selectedMob?.let(content::mob)?.let { mobDetail(ctx, it, records[it.id], discovered) } ?: gallery(ctx, layer, mobs, records))
     }
 
     private fun nameOf(mob: MobEntry, record: MobRecord?) = if (unlocks.stats.isMet(record)) mob.colored else "<${mob.color}>${config.unknown}"
@@ -76,40 +86,81 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
         return column(x, l.top + l.headingGap, l.leftX + l.leftW - x, filters)
     }
 
-    private fun mobList(ctx: OverlayBook.Screen, layer: GuideLayer?, pages: List<List<MobEntry>>, records: Map<String, MobRecord>): List<PlaneElement> {
-        if (layer == null) return column(l.rightX, l.top, l.rightW, body(config.undiscovered))
+    private fun gallery(ctx: OverlayBook.Screen, layer: GuideLayer?, mobs: List<MobEntry>, records: Map<String, MobRecord>): List<PlaneElement> {
+        val area = l.bestiary.gallery.box
+        if (layer == null) return column(area.x, area.y, area.w, body(config.undiscovered))
 
-        val entries = pages.getOrNull(ctx.state.mobPage).orEmpty()
-            .map { mob ->
-                val record = records[mob.id]
-                if (!unlocks.entry.isMet(record)) return@map body("$muted${config.unknown}")
+        val heading = pinned(layer.colored, l.top, s.heading)
+        if (mobs.isEmpty()) return column(area.x, area.y, area.w, body(config.empty)) + heading
 
-                val mark = if (unlocks.areMet(record)) " ${config.completion.mark}" else ""
-                link("${nameOf(mob, record)}$mark") {
-                    ctx.navigate {
-                        selectedMob = mob.id
-                        mobTurn = START_TURN
-                    }
-                }
+        val columns = l.bestiary.columns
+        val w = (area.w - l.bestiary.columnGap * (columns - 1)) / columns
+        val pitch = (area.h + l.bestiary.rowGap) / l.bestiary.rows
+        val h = pitch - l.bestiary.rowGap
+        val rows = mobs.mapNotNull { mob -> blueprintOf(mob)?.let { mob to it } }.chunked(columns)
+        val shown = scrollRows(ctx.state, rows.size, pitch, area)
+        val tiles = shown.flatMap { row ->
+            rows[row].flatMapIndexed { i, (mob, blueprint) ->
+                tile(ctx, mob, records[mob.id], blueprint, Box(area.x + i * (w + l.bestiary.columnGap), area.y + row * pitch, w, h))
             }
-            .ifEmpty { listOf(body(config.empty)) }
-        return column(l.rightX, l.top, l.rightW, listOf(heading(layer.colored)) + entries) + pager(ctx, pages.size) + progress.seal(layer, records)
+        }
+        return tiles.onEach { it.follow(ctx.state.scroll, area) } + heading + scrollbar(ctx.state, l.bestiary.scrollbar.box, layer.whistle?.let(Emotes::find))
     }
 
-    private fun pager(ctx: OverlayBook.Screen, pages: Int): List<PlaneElement> {
-        if (pages <= 1) return emptyList()
-        val state = ctx.state
-        val w = layout.textWidth(MinecraftFont.LINE_HEIGHT, s.subheading)
-        val h = lineHeight(s.subheading)
-        fun button(offset: Double, glyph: String, label: String, delta: Int) =
-            OverlayElement(l.rightX + l.rightW - offset, 1 - l.pager.y, w, h, "$ink$glyph".miniMsg(), s.subheading, label = label) {
-                state.mobPage = (state.mobPage + delta).coerceIn(0, pages - 1)
-                ctx.refresh()
+    /** What is below the book would show through the blur around it, so only the rows in view are built, and while it scrolls also the ones it leaves */
+    private fun scrollRows(state: BookState, rows: Int, pitch: Double, area: Box): IntRange {
+        val fitting = l.bestiary.rows
+        state.rowPitch = pitch
+        state.maxScroll = ((rows - fitting) * pitch).coerceIn(0.0, GuideAssets.MAX_SCROLL)
+        if (state.scroll.target > state.maxScroll) state.scroll.jumpTo(state.maxScroll)
+
+        val (from, to) = listOf(state.scroll.current, state.scroll.target).sorted()
+        val first = (from / pitch + ROUNDING).toInt()
+        val last = ceil(to / pitch - ROUNDING).toInt() + fitting - 1
+        return first..last.coerceAtMost(rows - 1)
+    }
+
+    private fun blueprintOf(mob: MobEntry): ModelBlueprint? {
+        val id = mob.model.blueprint ?: mob.id
+        return MenuModel.blueprint(id) ?: null.also { if (missingModels.add(id)) abyss.logger.w("The guidebook bestiary leaves out ${mob.id}, ModelEngine has no model named $id") }
+    }
+
+    private fun tile(ctx: OverlayBook.Screen, mob: MobEntry, record: MobRecord?, blueprint: ModelBlueprint, area: Box): List<PlaneElement> {
+        val open = {
+            ctx.state.galleryScroll = ctx.state.scroll.target
+            ctx.navigate {
+                selectedMob = mob.id
+                mobTurn = START_TURN
             }
-        return listOf(
-            button(l.pager.previousX, t.previousGlyph, t.previous, delta = -1),
-            button(l.pager.nextX, t.nextGlyph, t.next, delta = 1),
-        )
+        }
+        val seen = unlocks.entry.isMet(record)
+        val look = when {
+            !seen -> MobLook.UNKNOWN
+            !unlocks.stats.isMet(record) -> MobLook.SEEN
+            else -> MobLook.KILLED
+        }
+        val model = MobTile(mob, blueprint, area.stretched(TILE_MODEL_WIDTH, TILE_MODEL_HEIGHT), look, smudge.takeUnless { seen }, { tooltip(mob, record) }, open.takeIf { seen })
+        return listOfNotNull(model, if (unlocks.areMet(record)) mark(mob, area) else null)
+    }
+
+    private fun mark(mob: MobEntry, tile: Box): PlaneElement {
+        val emote = Emotes.get(GuideAssets.CHECKMARK)
+        val h = l.bestiary.mark
+        val w = h * Emotes.bounds(emote).textureWidth / emote.height / layout.aspect
+        return SpriteElement("mark:${mob.id}", emote, Box(tile.x + tile.w - w, tile.y + tile.h - h, w, h).at(MARK_DISTANCE))
+    }
+
+    private fun tooltip(mob: MobEntry, record: MobRecord?): List<Component> {
+        val hints = config.hints
+        val goal = unlocks.lore.kills
+        val hint = when {
+            !unlocks.entry.isMet(record) -> hints.unseen
+            !unlocks.stats.isMet(record) -> hints.nameless
+            unlocks.lore.isMet(record) -> hints.recorded
+            goal != null -> hints.kills.replace("{done}", "${record?.kills ?: 0}").replace("{total}", "$goal")
+            else -> null
+        }
+        return listOfNotNull(if (unlocks.stats.isMet(record)) mob.name else config.unknown, hint).map { it.miniMsg() }
     }
 
     private fun mobDetail(ctx: OverlayBook.Screen, mob: MobEntry, record: MobRecord?, discovered: Set<String>): List<PlaneElement> {
@@ -143,9 +194,9 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
     }
 
     private fun figure(ctx: OverlayBook.Screen, mob: MobEntry): PlaneElement? {
-        val blueprint = MenuModel.blueprint(mob.model.blueprint ?: mob.id) ?: return null
+        val blueprint = blueprintOf(mob) ?: return null
 
-        return MobModelElement(Box(l.rightX, MODEL_TOP, l.rightW, MODEL_HEIGHT), mob.model, blueprint, ctx.state.mobTurn, onClick = ctx::toggleGrab)
+        return MobFigure(Box(l.rightX, MODEL_TOP, l.rightW, MODEL_HEIGHT), mob.model, blueprint, ctx.state.mobTurn, onClick = ctx::toggleGrab)
     }
 
     private fun dropName(key: String) = key.substringAfter(':').replace('_', ' ')
@@ -155,3 +206,36 @@ class BestiaryPage(style: GuideStyle, images: GuideImages, content: GuideContent
             .onFailure { if (failedDrops.add(key)) abyss.logger.w("Guidebook drop $key failed to turn into an item: $it") }
             .getOrNull()
 }
+
+/** Of the tile. A model is measured for a full turn, so from one side it is narrower than that */
+private const val TILE_MODEL_WIDTH = 1.15
+private const val TILE_MODEL_HEIGHT = 0.87
+
+private const val SHARP_DEPTH = 2.2
+private const val SHARP_REACH = 0.2
+
+/** Halfway between [GuideAssets.BLURRED_FROM] and [GuideAssets.BEHIND_PAGE_FROM] */
+private const val BLURRED_DEPTH = 2.78
+private const val BLURRED_REACH = 0.34
+
+private enum class MobLook(val depth: Double, val reach: Double) {
+    UNKNOWN(BLURRED_DEPTH, BLURRED_REACH),
+    SEEN(BLURRED_DEPTH, BLURRED_REACH),
+    KILLED(SHARP_DEPTH, SHARP_REACH),
+}
+
+private class MobTile(
+    mob: MobEntry,
+    blueprint: ModelBlueprint,
+    area: Box,
+    look: MobLook,
+    tint: Color?,
+    override val tooltip: () -> List<Component>,
+    override val onClick: (() -> Unit)?,
+) : MobModelElement(area, mob.model, blueprint, START_TURN, look.depth, look.reach, tint) {
+    override val key = "mob:${mob.id}:$look"
+
+    override fun hover(on: Boolean) = grow(if (on && clickable) HOVER_GROWTH else 1f)
+}
+
+private fun Box.stretched(wide: Double, high: Double) = Box(x + w * (1 - wide) / 2, y + h * (1 - high) / 2, w * wide, h * high)

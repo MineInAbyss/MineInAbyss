@@ -30,9 +30,6 @@ private val LOCKED_TINT = TextColor.color(0x6c6c6c)
 private const val PADLOCK_SIZE = 0.35
 private const val PADLOCK_DISTANCE = PlaneLayout.PLANE_DISTANCE - 0.02
 
-/** Pixels the scrollbar texture keeps free above and below the thumb */
-private const val SCROLLBAR_INSET = 4
-
 class BackgroundGallery(style: GuideStyle, images: GuideImages, content: GuideContent) : ProfileWidgets(style, images, content) {
     fun build(ctx: OverlayBook.Screen): List<PlaneElement> {
         val backgrounds = content.profile.backgrounds
@@ -49,7 +46,7 @@ class BackgroundGallery(style: GuideStyle, images: GuideImages, content: GuideCo
             val y = area.y + i / columns * (tileH + p.galleryGap * layout.aspect)
             tile(ctx, background, background.id == used, Box(x, y, tileW, tileH))
         }
-        return listOf(heading) + scrolled(ctx, tiles, area.box) + scrollbar(ctx.state)
+        return listOf(heading) + scrolled(ctx, tiles, area.box) + scrollbar(ctx.state, p.scrollbar.box)
     }
 
     private fun tile(ctx: OverlayBook.Screen, background: ProfileBackground, used: Boolean, area: Box): List<PlaneElement> {
@@ -118,22 +115,6 @@ class BackgroundGallery(style: GuideStyle, images: GuideImages, content: GuideCo
         return layout.emoteElement(
             emote, scaleOf(emote, area.h * PADLOCK_SIZE), area.x + area.w / 2, area.y + area.h / 2, anchorX = 0.5, anchorY = 0.5,
             depth = PADLOCK_DISTANCE, scaleWithDepth = true, id = "padlock:${background.id}",
-        )
-    }
-
-    private fun scrollbar(state: BookState): List<PlaneElement> {
-        if (state.maxScroll == 0.0) return emptyList()
-
-        val (top, bottom, thumb) = listOf("top", "bottom", "thumb").map { Emotes.get("${GuideAssets.SCROLLBAR}_$it") }
-        val area = p.scrollbar.box
-        val upper = area.copy(h = area.h / 2)
-        val pixel = upper.h / top.height
-        val inset = SCROLLBAR_INSET * pixel
-        val slider = artwork(thumb, area.copy(y = area.y + inset, h = thumb.height * pixel), GuideAssets.CHROME_DISTANCE)
-        return listOf(
-            artwork(top, upper, GuideAssets.CHROME_BACK_DISTANCE),
-            artwork(bottom, upper.copy(y = area.y + upper.h), GuideAssets.CHROME_BACK_DISTANCE),
-            slider.slide(state.scroll, dx = 0.0, dy = (area.h - 2 * inset - slider.height) / state.maxScroll),
         )
     }
 }

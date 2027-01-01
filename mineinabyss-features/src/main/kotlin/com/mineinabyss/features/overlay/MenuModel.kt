@@ -7,14 +7,16 @@ import com.ticxo.modelengine.api.animation.handler.AnimationHandler
 import com.ticxo.modelengine.api.entity.Dummy
 import com.ticxo.modelengine.api.generator.blueprint.ModelBlueprint
 import com.ticxo.modelengine.api.model.bone.BoneBehaviorTypes
+import org.bukkit.Color
 import org.bukkit.Location
 import org.bukkit.entity.Player
 
 /** A ModelEngine model that only the viewer gets, without an entity in the world */
-class MenuModel(viewer: Player, blueprint: ModelBlueprint, root: Location, scale: Double, hidden: Set<String>, animation: String? = null) {
+class MenuModel(viewer: Player, blueprint: ModelBlueprint, root: Location, scale: Double, hidden: Set<String>, animation: String? = null, tint: Color? = null) {
     private val model = ModelEngineAPI.createActiveModel(blueprint).apply {
         setScale(scale)
         setCanHurt(false)
+        tint?.let(::setDefaultTint)
         blockLight = 15
         skyLight = 15
         setAutoRendererInitialization(false)
@@ -43,6 +45,8 @@ class MenuModel(viewer: Player, blueprint: ModelBlueprint, root: Location, scale
     val isValid get() = !modeled.isDestroyed
 
     fun place(root: Location) = dummy.syncLocation(root)
+
+    fun resize(scale: Double) = model.setScale(scale)
 
     fun remove() {
         runCatching { modeled.destroy() }

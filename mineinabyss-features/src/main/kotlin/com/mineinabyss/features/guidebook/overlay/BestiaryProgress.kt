@@ -7,7 +7,6 @@ import com.mineinabyss.features.guidebook.config.GuideLayer
 import com.mineinabyss.features.guidebook.config.GuideStyle
 import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.Emotes
-import com.mineinabyss.features.overlay.Placement
 import com.mineinabyss.features.overlay.PlaneElement
 import com.mineinabyss.features.overlay.SpriteElement
 import net.kyori.adventure.text.format.TextColor
@@ -18,8 +17,8 @@ private const val BAR_HEIGHT = 0.03
 private const val BAR_GAP = 0.006
 private const val FRAME_DISTANCE = 2.1
 private const val FILL_DISTANCE = 2.12
-private const val SEAL_TOP = 0.35
-private const val SEAL_HEIGHT = 0.28
+private const val SEAL_TOP = 0.565
+private const val SEAL_HEIGHT = 0.12
 private const val SEAL_DISTANCE = 2.12
 private const val SEAL_ICON_DISTANCE = 2.11
 
@@ -65,18 +64,15 @@ class BestiaryProgress(style: GuideStyle, images: GuideImages, content: GuideCon
         )
     }
 
-    private fun Box.at(depth: Double) = Placement(x + w / 2, y + h / 2, w, h, depth)
-
     fun seal(layer: GuideLayer, records: Map<String, MobRecord>): List<PlaneElement> {
         if (!content.completion(records, layer.id).isFull) return emptyList()
 
         val w = SEAL_HEIGHT / layout.aspect
-        val area = Box(l.rightX + l.rightW - w, SEAL_TOP, w, SEAL_HEIGHT)
+        val area = Box(l.leftX + l.leftW - w, SEAL_TOP, w, SEAL_HEIGHT)
         val icon = layer.whistle?.let(Emotes::find)?.let { emote ->
             val h = area.h * 0.3
             artwork(emote, area.copy(y = area.y + (area.h - h) / 2, h = h), SEAL_ICON_DISTANCE, id = "seal:icon")
         }
-        return listOfNotNull(artwork(Emotes.get("advancement_special_completed"), area, SEAL_DISTANCE, id = "seal"), icon) +
-            column(area.x, area.y + area.h, area.w, small(config.seal), center = true)
+        return listOfNotNull(artwork(Emotes.get("advancement_special_completed"), area, SEAL_DISTANCE, id = "seal", label = config.seal), icon)
     }
 }

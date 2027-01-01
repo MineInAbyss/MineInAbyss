@@ -15,6 +15,7 @@ import net.kyori.adventure.key.Key
  * @property CHROME_DISTANCE In front of the page shader's clip layer, behind the cursor
  * @property CONTENT_NEAR Overlay content other than markers must stay behind this, the shaders paint nearer pixels as world
  * @property UNCLIPPED_NEAR Content nearer than this is drawn outside the clip rows too
+ * @property BLURRED_FROM The gallery's page shader blurs content from this distance up to BEHIND_PAGE_FROM
  * @property BEHIND_PAGE_DISTANCE Must stay behind the profile mannequin and in front of SHADER_CUTOFF
  * @property BEHIND_PAGE_FROM The page shader covers content from this distance on.
  *   Between the profile mannequin and BEHIND_PAGE_DISTANCE
@@ -32,6 +33,7 @@ object GuideAssets {
     const val CHROME_DISTANCE = 1.93
     const val CHROME_BACK_DISTANCE = 1.94
     const val CONTENT_BACK_DISTANCE = PlaneLayout.PLANE_DISTANCE + 0.02
+    const val BLURRED_FROM = 2.42
     const val CONTENT_NEAR = 1.8
     const val UNCLIPPED_NEAR = 1.95
     const val BEHIND_PAGE_DISTANCE = 3.3
@@ -42,7 +44,9 @@ object GuideAssets {
 
     const val PAGE = "page"
     const val MAP = "map"
+    const val GALLERY = "bestiary"
     val page = effect(PAGE)
+    val gallery = effect(GALLERY)
     fun effect(name: String): Key = Key.key("mineinabyss", "overlay/guidebook/$name")
 
     const val TAG_BACK = "guidebook_tag_back"
@@ -56,7 +60,9 @@ object GuideAssets {
     const val PROGRESS_FILL = "guidebook_progress_fill"
     const val PROGRESS_FILL_TIP = "guidebook_progress_fill_tip"
     const val LOCKED = "guidebook_locked"
-    const val SCROLLBAR = "guidebook_scrollbar"
+    const val CHECKMARK = "guidebook_checkmark"
+    const val SCROLL_LINE = "guidebook_scroll_line"
+    const val SCROLL_HANDLE = "guidebook_scrollbar_thumb"
     const val BUTTON_STATS = "guidebook_button_stats"
     const val BUTTON_HELP = "guidebook_button_help"
     const val BUTTON_SETTINGS = "guidebook_button_settings"

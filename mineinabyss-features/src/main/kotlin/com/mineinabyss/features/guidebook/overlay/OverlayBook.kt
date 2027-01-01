@@ -51,6 +51,7 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         private fun buildPage(): List<PlaneElement> {
             val page = stack.last()
             state.maxScroll = 0.0
+            state.rowPitch = null
             return runCatching { page.build(this) }.getOrElse { error ->
                 abyss.logger.w("Guidebook page ${page.id} failed to build: $error")
                 if (stack.size <= 1) throw error
@@ -78,12 +79,13 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         private fun hasSelection() = stack.last().selected(state)
 
         fun back() {
+            val scroll = if (state.selectedMob != null) state.galleryScroll else 0.0
             when {
                 hasSelection() -> state.clearSelection()
                 stack.size > 1 -> stack.removeLast()
                 else -> return close()
             }
-            state.scroll.jumpTo(0.0)
+            state.scroll.jumpTo(scroll)
             refresh()
         }
 
@@ -115,15 +117,23 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         }
 
         override fun tick(session: OverlaySession) {
+            if (state.settling && state.scroll.remaining == 0) {
+                state.settling = false
+                session.refresh()
+            }
             if (state.reveals.isNotEmpty()) tickReveals(session)
         }
 
         override fun scroll(session: OverlaySession, notches: Int) {
             if (session.hovered is TurnableElement) return spin(session, notches * style.input.figureSpin)
-            val next = (state.scroll.target + notches * style.input.scrollStep).coerceIn(0.0, state.maxScroll)
+            val step = state.rowPitch ?: style.input.scrollStep
+            val next = (state.scroll.target + notches * step).coerceIn(0.0, state.maxScroll)
             if (next == state.scroll.target) return
             state.scroll.glideTo(next)
             session.allElements.forEach(PlaneElement::onGlide)
+            if (state.rowPitch == null) return
+            state.settling = true
+            session.refresh()
         }
 
         override fun holdsCursor(session: OverlaySession): Boolean {

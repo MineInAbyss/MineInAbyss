@@ -13,20 +13,33 @@ import com.mineinabyss.features.overlay.PlaneView
 import com.ticxo.modelengine.api.generator.blueprint.ModelBlueprint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import org.bukkit.Color
 import org.bukkit.entity.Player
 
-/** Halfway between the text and the back of the page, [REACH] to either side stays clear of both */
-private const val DEPTH = 2.5
-private const val REACH = 0.6
+/** Halfway between the text and the back of the page, [FIGURE_REACH] to either side stays clear of both */
+private const val FIGURE_DEPTH = 2.5
+private const val FIGURE_REACH = 0.6
 
-class MobModelElement(
+class MobFigure(area: Box, mob: MobModel, blueprint: ModelBlueprint, turn: Float, override val onClick: () -> Unit) :
+    MobModelElement(area, mob, blueprint, turn, FIGURE_DEPTH, FIGURE_REACH), TurnableElement {
+    override val key = "model:${blueprint.name}"
+
+    override fun rotate(degrees: Float) {
+        turn += degrees
+        place()
+    }
+}
+
+/** @param reach How far it may come out to either side of its depth, in blocks */
+abstract class MobModelElement(
     private val area: Box,
     private val mob: MobModel,
     private val blueprint: ModelBlueprint,
-    private var turn: Float,
-    override val onClick: () -> Unit,
-) : TurnableElement {
-    override val key = "model:${blueprint.name}"
+    protected var turn: Float,
+    private val depth: Double,
+    private val reach: Double,
+    private val tint: Color? = null,
+) : PlaneElement {
     override val x get() = area.x
     override val y get() = area.y - (glide?.current ?: 0.0)
     override val width get() = area.w
@@ -38,19 +51,20 @@ class MobModelElement(
     private var glide: Glide? = null
     private var window: Box? = null
     private var gliding: Job? = null
+    private var growth = 1f
 
     private val scale
         get() = view.run {
-            val zoom = fit * DEPTH / PlaneLayout.PLANE_DISTANCE
+            val zoom = fit * depth / PlaneLayout.PLANE_DISTANCE
             minOf(
                 area.w * layout.pageWidthBlocks * zoom / mob.width,
                 area.h * layout.pageHeightBlocks * zoom / mob.height,
-                2 * REACH * fit / mob.width,
-            )
+                2 * reach * fit / mob.width,
+            ) * growth
         }
 
     private val root
-        get() = view.at(x + width / 2, y + height / 2, DEPTH).apply {
+        get() = view.at(x + width / 2, y + height / 2, depth).apply {
             direction = view.eye.toVector().subtract(toVector()).setY(0)
             yaw += turn
             pitch = 0f
@@ -59,9 +73,10 @@ class MobModelElement(
 
     override fun spawn(player: Player, view: PlaneView) {
         this.view = view
-        model = runCatching { MenuModel(player, blueprint, root, scale, mob.hidden, mob.animation) }
+        model = runCatching { MenuModel(player, blueprint, root, scale, mob.hidden, mob.animation, tint) }
             .onFailure { abyss.logger.w("Guidebook model ${blueprint.name} failed to spawn: $it") }
             .getOrNull()
+        onGlide()
     }
 
     override fun adopt(old: PlaneElement, view: PlaneView): Boolean {
@@ -70,13 +85,20 @@ class MobModelElement(
         model = previous.model?.takeIf { it.isValid } ?: return false
         previous.model = null
         previous.gliding?.cancel()
+        model?.resize(scale)
         onGlide()
         return true
     }
 
-    override fun rotate(degrees: Float) {
-        turn += degrees
+    protected fun place() {
         model?.place(root)
+    }
+
+    protected fun grow(factor: Float) {
+        if (factor == growth) return
+        growth = factor
+        model?.resize(scale)
+        place()
     }
 
     override fun follow(glide: Glide, window: Box) {
@@ -86,11 +108,11 @@ class MobModelElement(
 
     override fun onGlide() {
         gliding?.cancel()
-        model?.place(root)
+        place()
         gliding = abyss.launch {
             while ((glide?.remaining ?: 0) > 0) {
                 delay(1.ticks)
-                model?.place(root)
+                place()
             }
         }
     }

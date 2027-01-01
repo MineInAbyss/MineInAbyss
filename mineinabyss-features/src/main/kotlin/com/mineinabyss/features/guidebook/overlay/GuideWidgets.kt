@@ -12,15 +12,21 @@ import com.mineinabyss.features.helpers.layer
 import com.mineinabyss.features.overlay.Box
 import com.mineinabyss.features.overlay.Emotes
 import com.mineinabyss.features.overlay.MinecraftFont
+import com.mineinabyss.features.overlay.OverlayElement
+import com.mineinabyss.features.overlay.Placement
 import com.mineinabyss.features.overlay.PlaneElement
+import com.mineinabyss.features.overlay.SpriteElement
 import com.mineinabyss.features.overlay.TextBlock
 import com.mineinabyss.features.overlay.TextColumn
 import com.mineinabyss.features.overlay.emoteElement
+import com.mineinabyss.idofront.textcomponents.miniMsg
 import me.clip.placeholderapi.PlaceholderAPI
 import net.kyori.adventure.text.format.TextColor
 import org.bukkit.OfflinePlayer
 
 private val placeholder = Regex("""\{([a-z_]+)}""")
+
+private const val SCROLL_HANDLE_HEIGHT = 0.06
 
 /** A colon glued to a word is part of a tag like <font:ns:key> */
 private val standaloneEmote = Regex("(?<!\\w):[a-z0-9_]+:")
@@ -71,6 +77,8 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
         return TextBlock(listOf("<${c.link}><i>$upright"), s.body, label, onClick = onClick)
     }
 
+    protected fun Box.at(depth: Double) = Placement(x + w / 2, y + h / 2, w, h, depth)
+
     protected fun lineHeight(scale: Float) = layout.textHeight(MinecraftFont.LINE_HEIGHT, scale)
 
     protected fun column(x: Double, top: Double, w: Double, block: TextBlock, center: Boolean = false) =
@@ -87,8 +95,8 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
     protected fun scaleOf(emote: Emote, height: Double) = (height / layout.textHeight(emote.height, 1f)).toFloat()
 
     /** Fills the height of the area and is centred in its width */
-    protected fun artwork(emote: Emote, area: Box, depth: Double, id: String? = null) =
-        layout.emoteElement(emote, scaleOf(emote, area.h), area.x + area.w / 2, area.y, anchorX = 0.5, depth = depth, scaleWithDepth = true, id = id)
+    protected fun artwork(emote: Emote, area: Box, depth: Double, id: String? = null, label: String? = null) =
+        layout.emoteElement(emote, scaleOf(emote, area.h), area.x + area.w / 2, area.y, anchorX = 0.5, label = label, depth = depth, scaleWithDepth = true, id = id)
 
     /** The spare pixel keeps a column this wide from wrapping the text */
     protected val TextBlock.width get() = layout.textWidth(lines.maxOf(MinecraftFont::widthWithTags) + 1, scale)
@@ -102,6 +110,23 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
         state.maxScroll = (elements.maxOf { it.bottom } - visibleBottom).coerceIn(0.0, GuideAssets.MAX_SCROLL)
         if (state.scroll.target > state.maxScroll) state.scroll.jumpTo(state.maxScroll)
         return elements.onEach { it.follow(state.scroll, window) }
+    }
+
+    /** Drawn over the clip rows */
+    protected fun pinned(text: String, y: Double, scale: Float) = OverlayElement(
+        l.rightX, y, layout.textWidth(MinecraftFont.widthWithTags(text), scale), lineHeight(scale), text.miniMsg(), scale,
+        depth = GuideAssets.CHROME_DISTANCE, scaleWithDepth = true,
+    )
+
+    protected fun scrollbar(state: BookState, area: Box, handle: Emote? = null): List<PlaneElement> {
+        if (state.maxScroll == 0.0) return emptyList()
+
+        val grip = area.copy(h = SCROLL_HANDLE_HEIGHT)
+        return listOf(
+            SpriteElement("scrollbar", Emotes.get(GuideAssets.SCROLL_LINE), area.at(GuideAssets.CHROME_BACK_DISTANCE), TextColor.fromHexString(c.scrollbar)),
+            artwork(handle ?: Emotes.get(GuideAssets.SCROLL_HANDLE), grip, GuideAssets.CHROME_DISTANCE, id = "scrollbar:handle")
+                .slide(state.scroll, dx = 0.0, dy = (area.h - grip.h) / state.maxScroll),
+        )
     }
 
     /** PlaceholderAPI runs on the template first, so values a player controls never reach it */
