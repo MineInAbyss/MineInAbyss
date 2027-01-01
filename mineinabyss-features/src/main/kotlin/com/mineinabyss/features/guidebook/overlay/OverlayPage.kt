@@ -15,8 +15,6 @@ class BookState(var figureTurn: Float) {
     var confirmingBackground: String? = null
     var bestiaryLayer: String? = null
     val hiddenHostilities = mutableSetOf<String>()
-
-    /** Where the gallery was scrolled to when a mob was opened from it */
     var galleryScroll = 0.0
     var expandedLayer: String? = null
     var selectedLocation: String? = null
@@ -28,9 +26,12 @@ class BookState(var figureTurn: Float) {
 
     /** Set by a page that scrolls by whole rows and has to be built again when it does, in page heights */
     var rowPitch: Double? = null
-    var settling = false
-    var figureGrabbed = false
     val reveals = mutableListOf<Reveal>()
+
+    fun limitScroll(max: Double) {
+        maxScroll = max.coerceIn(0.0, GuideAssets.MAX_SCROLL)
+        if (scroll.target > maxScroll) scroll.jumpTo(maxScroll)
+    }
 
     fun viewKey() = listOf(bestiaryLayer, hiddenHostilities.sorted(), expandedLayer, selectedLocation, selectedMob, profileView, commandCategory).toString()
 

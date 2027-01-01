@@ -15,6 +15,8 @@ import net.kyori.adventure.key.Key
  * @property CHROME_DISTANCE In front of the page shader's clip layer, behind the cursor
  * @property CONTENT_NEAR Overlay content other than markers must stay behind this, the shaders paint nearer pixels as world
  * @property UNCLIPPED_NEAR Content nearer than this is drawn outside the clip rows too
+ * @property INK_TO The gallery's page shader makes content from UNCLIPPED_NEAR up to this translucent.
+ *   In front of the creatures
  * @property BLURRED_FROM The gallery's page shader blurs content from this distance up to BEHIND_PAGE_FROM
  * @property BEHIND_PAGE_DISTANCE Must stay behind the profile mannequin and in front of SHADER_CUTOFF
  * @property BEHIND_PAGE_FROM The page shader covers content from this distance on.
@@ -33,7 +35,9 @@ object GuideAssets {
     const val CHROME_DISTANCE = 1.93
     const val CHROME_BACK_DISTANCE = 1.94
     const val CONTENT_BACK_DISTANCE = PlaneLayout.PLANE_DISTANCE + 0.02
-    const val BLURRED_FROM = 2.42
+    const val STAMP_DISTANCE = 1.965
+    const val INK_TO = 1.975
+    const val BLURRED_FROM = 2.46
     const val CONTENT_NEAR = 1.8
     const val UNCLIPPED_NEAR = 1.95
     const val BEHIND_PAGE_DISTANCE = 3.3
@@ -60,7 +64,8 @@ object GuideAssets {
     const val PROGRESS_FILL = "guidebook_progress_fill"
     const val PROGRESS_FILL_TIP = "guidebook_progress_fill_tip"
     const val LOCKED = "guidebook_locked"
-    const val CHECKMARK = "guidebook_checkmark"
+    const val STAMP = "guidebook_stamp"
+    const val SEAL = "advancement_special_completed"
     const val SCROLL_LINE = "guidebook_scroll_line"
     const val SCROLL_HANDLE = "guidebook_scrollbar_thumb"
     const val BUTTON_STATS = "guidebook_button_stats"

@@ -29,8 +29,10 @@ object Emotes {
 
     fun get(id: String): Emote = find(id) ?: error("Emojy has no emote named $id")
 
-    fun component(emote: Emote, color: TextColor? = null): Component =
-        (if (emote.bitmapWidth > 1) joined(emote) else emote.formattedComponent(insert = false)).let { if (color == null) it else it.color(color) }
+    fun component(emote: Emote, color: TextColor? = null): Component {
+        val component = if (emote.bitmapWidth > 1) joined(emote) else emote.formattedComponent(insert = false)
+        return if (color == null) component else component.color(color)
+    }
 
     /** Takes out the pixel the client leaves after every column */
     private fun joined(emote: Emote) = Component.join(

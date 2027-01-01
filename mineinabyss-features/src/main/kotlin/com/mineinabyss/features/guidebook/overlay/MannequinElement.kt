@@ -34,11 +34,7 @@ class MannequinElement(
         return heightBlocks * DEPTH / PlaneLayout.PLANE_DISTANCE * view.fit
     }
 
-    private fun origin(view: PlaneView) = view.at(x + width / 2, y + height, DEPTH).apply {
-        direction = view.eye.toVector().subtract(toVector()).setY(0)
-        yaw += turn
-        pitch = 0f
-    }
+    private fun origin(view: PlaneView) = view.at(x + width / 2, y + height, DEPTH).turnedFrom(view.eye, turn)
 
     /** A passenger of a player sits at the top of its hitbox, scaled with it */
     private fun standOrigin(at: Location, view: PlaneView) = at.clone().add(0.0, Figures.HEIGHT * scale(view), 0.0)

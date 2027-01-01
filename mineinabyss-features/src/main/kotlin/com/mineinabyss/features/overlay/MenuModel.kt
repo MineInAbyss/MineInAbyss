@@ -7,12 +7,22 @@ import com.ticxo.modelengine.api.animation.handler.AnimationHandler
 import com.ticxo.modelengine.api.entity.Dummy
 import com.ticxo.modelengine.api.generator.blueprint.ModelBlueprint
 import com.ticxo.modelengine.api.model.bone.BoneBehaviorTypes
+import com.ticxo.modelengine.api.model.render.DisplayRenderer
 import org.bukkit.Color
 import org.bukkit.Location
+import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 
 /** A ModelEngine model that only the viewer gets, without an entity in the world */
-class MenuModel(viewer: Player, blueprint: ModelBlueprint, root: Location, scale: Double, hidden: Set<String>, animation: String? = null, tint: Color? = null) {
+class MenuModel(
+    viewer: Player,
+    blueprint: ModelBlueprint,
+    root: Location,
+    scale: Double,
+    hidden: Set<String>,
+    animation: String?,
+    tint: Color?,
+) {
     private val model = ModelEngineAPI.createActiveModel(blueprint).apply {
         setScale(scale)
         setCanHurt(false)
@@ -40,6 +50,11 @@ class MenuModel(viewer: Player, blueprint: ModelBlueprint, root: Location, scale
         model.bones.values.forEach { it.removeBoneBehavior(BoneBehaviorTypes.SUB_HITBOX) }
         hidden.forEach { model.bones[it]?.isVisible = false }
         model.initializeRenderer()
+    }
+
+    /** Makes the client move an entity along with the model. It has to be at the eye height of the blueprint, where the client also puts the model's parts */
+    fun carry(entity: Entity) {
+        (model.modelRenderer as DisplayRenderer).pivot.passengers.add(entity.entityId)
     }
 
     val isValid get() = !modeled.isDestroyed

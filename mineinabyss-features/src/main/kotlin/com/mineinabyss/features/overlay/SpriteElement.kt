@@ -26,17 +26,24 @@ open class SpriteElement(
 
     override fun redraw(display: TextDisplay) = display.text(component)
 
-    override fun transformation(at: Vector3f, size: Vector2f, eye: Float): Transformation {
-        val textureW = Emotes.bounds(emote).textureWidth
-        val scale = Vector3f(
-            (size.x / (textureW * PlaneLayout.TEXT_PIXEL)).toFloat(),
-            (size.y / (emote.height * PlaneLayout.TEXT_PIXEL)).toFloat(),
-            1f,
-        )
-        // The client centres a line on its advance, which leaves out transparent columns on the right and adds a 1 px gap
-        val glyphX = (1 - (Emotes.width(emote) + 1) / 2.0 + textureW / 2) * PlaneLayout.TEXT_PIXEL
-        val glyphY = (2 + emote.ascent - emote.height / 2.0) * PlaneLayout.TEXT_PIXEL
-        val glyph = Vector3f(glyphX.toFloat(), glyphY.toFloat(), 0f)
-        return Transformation(at.sub(glyph.mul(scale)), Quaternionf(), scale, Quaternionf())
-    }
+    override fun transformation(at: Vector3f, size: Vector2f, eye: Float) = spriteTransformation(emote, at, size)
+}
+
+/**
+ * Puts the centre of an emote's texture at a spot next to its text display
+ * @param tilt In degrees, counterclockwise
+ */
+internal fun spriteTransformation(emote: Emote, at: Vector3f, size: Vector2f, tilt: Float = 0f): Transformation {
+    val textureW = Emotes.bounds(emote).textureWidth
+    val scale = Vector3f(
+        (size.x / (textureW * PlaneLayout.TEXT_PIXEL)).toFloat(),
+        (size.y / (emote.height * PlaneLayout.TEXT_PIXEL)).toFloat(),
+        1f,
+    )
+    // The client centres a line on its advance, which leaves out transparent columns on the right and adds a 1 px gap
+    val glyphX = (1 - (Emotes.width(emote) + 1) / 2.0 + textureW / 2) * PlaneLayout.TEXT_PIXEL
+    val glyphY = (2 + emote.ascent - emote.height / 2.0) * PlaneLayout.TEXT_PIXEL
+    val glyph = Vector3f(glyphX.toFloat(), glyphY.toFloat(), 0f)
+    val turn = Quaternionf().rotateZ(Math.toRadians(tilt.toDouble()).toFloat())
+    return Transformation(at.sub(glyph.mul(scale).rotate(turn)), turn, scale, Quaternionf())
 }

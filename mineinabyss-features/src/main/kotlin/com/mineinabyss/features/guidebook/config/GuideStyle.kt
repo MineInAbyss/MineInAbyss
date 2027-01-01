@@ -61,10 +61,11 @@ class GuideStyle(
         val marked: String = "#2a7a2a",
         val summary: String = "#3a3a3a",
         val smudge: String = "#221612",
+        val stamp: String = "#9e221e",
         val scrollbar: String = "#b9804a",
     ) {
         init {
-            requireColors(ink, title, link, muted, danger, starEmpty, dimmed, marked, summary, smudge, scrollbar)
+            requireColors(ink, title, link, muted, danger, starEmpty, dimmed, marked, summary, smudge, stamp, scrollbar)
         }
     }
 
@@ -142,7 +143,8 @@ class GuideStyle(
 
     /**
      * @property columnGap In page widths, rowGap is in page heights
-     * @property mark Height of the one on a recorded creature, the width follows the texture
+     * @property stamp Height of the one on a recorded creature, the width follows the texture
+     * @property ink How much of a creature and the paper the stamp covers, from 0 to 1
      * @property blur Of creatures without a name yet, in page heights
      */
     @Serializable
@@ -152,7 +154,8 @@ class GuideStyle(
         val rows: Int = 4,
         val columnGap: Double = 0.0104,
         val rowGap: Double = 0.033,
-        val mark: Double = 0.041,
+        val stamp: Double = 0.165,
+        val ink: Double = 0.55,
         val blur: Double = 0.0055,
         val scrollbar: Slot = Slot(0.9295, 0.122, 0.008, 0.756),
     ) {

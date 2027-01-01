@@ -28,6 +28,8 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
     inner class Screen(val player: Player, private val visited: ProfileData? = null) : OverlayScreen {
         private val stack = ArrayDeque<OverlayPage>()
         val state = BookState(style.input.figureTurn)
+        private var figureGrabbed = false
+        private var settling = false
         val messages get() = this@OverlayBook.content.profile.messages
         val own get() = visited == null
         val tabs get() = if (own) Tab.entries else listOf(Tab.PROFILE)
@@ -117,8 +119,8 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
         }
 
         override fun tick(session: OverlaySession) {
-            if (state.settling && state.scroll.remaining == 0) {
-                state.settling = false
+            if (settling && state.scroll.remaining == 0) {
+                settling = false
                 session.refresh()
             }
             if (state.reveals.isNotEmpty()) tickReveals(session)
@@ -132,19 +134,19 @@ class OverlayBook(private val style: GuideStyle, private val images: GuideImages
             state.scroll.glideTo(next)
             session.allElements.forEach(PlaneElement::onGlide)
             if (state.rowPitch == null) return
-            state.settling = true
+            settling = true
             session.refresh()
         }
 
         override fun holdsCursor(session: OverlaySession): Boolean {
-            state.figureGrabbed = state.figureGrabbed && figures(session).isNotEmpty()
-            return state.figureGrabbed
+            figureGrabbed = figureGrabbed && figures(session).isNotEmpty()
+            return figureGrabbed
         }
 
         override fun drag(session: OverlaySession, yaw: Float, pitch: Float) = spin(session, yaw * style.input.figureDrag)
 
         fun toggleGrab() {
-            state.figureGrabbed = !state.figureGrabbed
+            figureGrabbed = !figureGrabbed
             refresh()
         }
 

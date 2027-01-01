@@ -105,14 +105,11 @@ abstract class GuideWidgets(protected val style: GuideStyle, protected val image
 
     /** All of the content is shown at once, since the page shader hides what is outside the clip rows */
     protected fun scrolled(ctx: OverlayBook.Screen, elements: List<PlaneElement>, window: Box = clip): List<PlaneElement> {
-        val state = ctx.state
         val visibleBottom = window.y + window.h - l.scrollMargin
-        state.maxScroll = (elements.maxOf { it.bottom } - visibleBottom).coerceIn(0.0, GuideAssets.MAX_SCROLL)
-        if (state.scroll.target > state.maxScroll) state.scroll.jumpTo(state.maxScroll)
-        return elements.onEach { it.follow(state.scroll, window) }
+        ctx.state.limitScroll(elements.maxOf { it.bottom } - visibleBottom)
+        return elements.onEach { it.follow(ctx.state.scroll, window) }
     }
 
-    /** Drawn over the clip rows */
     protected fun pinned(text: String, y: Double, scale: Float) = OverlayElement(
         l.rightX, y, layout.textWidth(MinecraftFont.widthWithTags(text), scale), lineHeight(scale), text.miniMsg(), scale,
         depth = GuideAssets.CHROME_DISTANCE, scaleWithDepth = true,

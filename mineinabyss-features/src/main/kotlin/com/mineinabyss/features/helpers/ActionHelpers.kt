@@ -1,5 +1,7 @@
 package com.mineinabyss.features.helpers
 
+import com.github.shynixn.mccoroutine.bukkit.launch
+import com.github.shynixn.mccoroutine.bukkit.ticks
 import com.mineinabyss.features.abyss
 import com.mineinabyss.geary.actions.ActionGroupContext
 import com.mineinabyss.geary.actions.ActionsCancelledException
@@ -7,7 +9,7 @@ import com.mineinabyss.geary.actions.Tasks
 import com.mineinabyss.geary.actions.execute
 import com.mineinabyss.geary.datatypes.GearyEntity
 import com.mineinabyss.geary.papermc.tracking.entities.toGeary
-import org.bukkit.Bukkit
+import kotlinx.coroutines.delay
 import org.bukkit.entity.Player
 
 private const val PLAYER_KEY = "player"
@@ -34,5 +36,8 @@ fun Tasks.runIn(context: ActionGroupContext) = runCatching {
 inline fun <reified T> Tasks?.actionsOf(): List<T> = this?.tasks.orEmpty().mapNotNull { it.action as? T }
 
 fun nextTick(block: () -> Unit) {
-    Bukkit.getScheduler().runTask(abyss, Runnable(block))
+    abyss.launch {
+        delay(1.ticks)
+        block()
+    }
 }

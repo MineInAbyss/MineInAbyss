@@ -11,7 +11,6 @@ import kotlinx.serialization.Serializable
  * @property width What it takes up while it turns, in blocks like [height]
  * @property base How far its lowest point is above its feet, below 0 for wings that reach under them
  * @property hidden Bones a wild one does not show, like its saddle
- * @property animation Played on repeat, without one it stands still
  */
 @Serializable
 class MobModel(
@@ -27,7 +26,6 @@ class MobModel(
     }
 }
 
-/** Either is enough, and without both nothing is needed */
 @Serializable
 class MobCondition(
     @EncodeDefault(Mode.NEVER) val seen: Int? = null,
@@ -78,14 +76,7 @@ class MobEntry(
     }
 }
 
-/**
- * How much of the bestiary a player has recorded, which a creature is once all of it is unlocked
- * @property total Names the line over every layer
- * @property count Right of the name, {done}, {total} and {percent} are filled in
- * @property complete Takes the place of count once nothing is missing
- * @property seal Hover text of the seal a layer without anything missing gets
- * @property color Of the line over every layer, the other one has the color of its layer
- */
+/** @property color Of the bar over every layer, the other one has the color of its layer */
 @Serializable
 class CompletionStyle(
     val total: String = "Whole bestiary",
@@ -99,12 +90,7 @@ class CompletionStyle(
     }
 }
 
-/**
- * Second line of the tooltip in the gallery
- * @property unseen Before a creature's entry is unlocked
- * @property nameless Before its name is
- * @property kills Before its lore is, {done} and {total} are filled in
- */
+/** Second line of the tooltip in the gallery */
 @Serializable
 class MobHints(
     val unseen: String = "<gray>Not seen yet",
@@ -113,9 +99,7 @@ class MobHints(
     val recorded: String = "<green>Recorded",
 )
 
-/**
- * @property defaultLayer Shown to players outside every layer, the first layer they have been to when unset or not reached yet
- */
+/** @property defaultLayer Shown to players outside every layer, the first layer they have been to when unset or not reached yet */
 @Serializable
 class BestiaryConfig(
     val title: String = "Bestiary",

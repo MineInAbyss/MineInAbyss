@@ -20,7 +20,8 @@ private const val FILL_DISTANCE = 2.12
 private const val SEAL_TOP = 0.565
 private const val SEAL_HEIGHT = 0.12
 private const val SEAL_DISTANCE = 2.12
-private const val SEAL_ICON_DISTANCE = 2.11
+private const val WHISTLE_SIZE = 0.3
+private const val WHISTLE_DISTANCE = 2.11
 
 /** Where the 686 by 20 pixel frame is open, reaching half a pixel under its line so no paper shows between them */
 private val HOLE = Box(3.5 / 686, 4.0 / 20, 677.0 / 686, 12.5 / 20)
@@ -28,9 +29,12 @@ private val HOLE = Box(3.5 / 686, 4.0 / 20, 677.0 / 686, 12.5 / 20)
 class BestiaryProgress(style: GuideStyle, images: GuideImages, content: GuideContent) : GuideWidgets(style, images, content) {
     private val config = content.bestiary.completion
 
-    fun bars(layer: GuideLayer, records: Map<String, MobRecord>) =
-        bar("layer_progress", LAYER_TOP, layer.colored, layer.color, content.completion(records, layer.id)) +
-            bar("total_progress", TOTAL_TOP, "$title${config.total}", config.color, content.completion(records))
+    fun build(layer: GuideLayer, records: Map<String, MobRecord>): List<PlaneElement> {
+        val completion = content.completion(records, layer.id)
+        return bar("layer_progress", LAYER_TOP, layer.colored, layer.color, completion) +
+            bar("total_progress", TOTAL_TOP, "$title${config.total}", config.color, content.completion(records)) +
+            if (completion.isFull) seal(layer) else emptyList()
+    }
 
     private fun bar(id: String, top: Double, name: String, color: String, completion: Completion): List<PlaneElement> {
         if (completion.total == 0) return emptyList()
@@ -44,15 +48,15 @@ class BestiaryProgress(style: GuideStyle, images: GuideImages, content: GuideCon
         )
         val share = completion.done.toDouble() / completion.total
         val frame = Box(l.leftX, top + lineHeight(s.small) + BAR_GAP, l.leftW, BAR_HEIGHT)
-        val hole = Box(frame.x + frame.w * HOLE.x, frame.y + frame.h * HOLE.y, frame.w * HOLE.w * share, frame.h * HOLE.h)
+        val filled = Box(frame.x + frame.w * HOLE.x, frame.y + frame.h * HOLE.y, frame.w * HOLE.w * share, frame.h * HOLE.h)
         return column(l.leftX, top, l.leftW, small(name)) +
             column(l.leftX + l.leftW - count.width, top, count.width, count) +
             SpriteElement("$id:frame", Emotes.get(GuideAssets.PROGRESS_BAR), frame.at(FRAME_DISTANCE)) +
-            fill(id, hole, color, completion.isFull)
+            paint(id, filled, color, completion.isFull)
     }
 
     /** Only the part before the brushed tip is stretched, and a full bar has no tip */
-    private fun fill(id: String, area: Box, color: String, full: Boolean): List<PlaneElement> {
+    private fun paint(id: String, area: Box, color: String, full: Boolean): List<PlaneElement> {
         val tint = TextColor.fromHexString(color)
         val tip = Emotes.get(GuideAssets.PROGRESS_FILL_TIP)
         val tipW = if (full) 0.0 else minOf(area.w, area.h * Emotes.width(tip) / tip.height / layout.aspect)
@@ -64,15 +68,13 @@ class BestiaryProgress(style: GuideStyle, images: GuideImages, content: GuideCon
         )
     }
 
-    fun seal(layer: GuideLayer, records: Map<String, MobRecord>): List<PlaneElement> {
-        if (!content.completion(records, layer.id).isFull) return emptyList()
-
+    private fun seal(layer: GuideLayer): List<PlaneElement> {
         val w = SEAL_HEIGHT / layout.aspect
         val area = Box(l.leftX + l.leftW - w, SEAL_TOP, w, SEAL_HEIGHT)
-        val icon = layer.whistle?.let(Emotes::find)?.let { emote ->
-            val h = area.h * 0.3
-            artwork(emote, area.copy(y = area.y + (area.h - h) / 2, h = h), SEAL_ICON_DISTANCE, id = "seal:icon")
-        }
-        return listOfNotNull(artwork(Emotes.get("advancement_special_completed"), area, SEAL_DISTANCE, id = "seal", label = config.seal), icon)
+        val seal = artwork(Emotes.get(GuideAssets.SEAL), area, SEAL_DISTANCE, id = "seal", label = config.seal)
+        val whistle = layer.whistle?.let(Emotes::find) ?: return listOf(seal)
+
+        val whistleH = area.h * WHISTLE_SIZE
+        return listOf(seal, artwork(whistle, area.copy(y = area.y + (area.h - whistleH) / 2, h = whistleH), WHISTLE_DISTANCE, id = "seal:icon"))
     }
 }

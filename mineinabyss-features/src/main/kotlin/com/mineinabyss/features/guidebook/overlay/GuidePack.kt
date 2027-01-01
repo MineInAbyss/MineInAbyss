@@ -128,12 +128,11 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
     private fun JsonArrayBuilder.page(image: GuideImage?, gallery: Boolean) {
         val animation = image?.animation
         val painted = image?.painted == true
-        val window = when {
-            painted -> l.profile.gallery.box
-            gallery -> l.bestiary.gallery.box
-            else -> null
+        val rightClip = when {
+            painted -> l.profile.gallery.run { listOf(y, y + h) }
+            gallery -> l.bestiary.gallery.run { listOf(y, y + h) }
+            else -> listOf(l.clipTop, l.clipBottom)
         }
-        val rightClip = window?.run { listOf(y, y + h) } ?: listOf(l.clipTop, l.clipBottom)
         val inputs = listOf(
             target("In", MAIN), depth(), target("Blur", "blurred"), target("Scroll", "scroll"),
             texture("Page", images.page),
@@ -163,6 +162,8 @@ class GuidePack(private val style: GuideStyle, private val images: GuideImages, 
             "ClipFade" to 0.0,
             "BlurredFrom" to GuideAssets.BLURRED_FROM,
             "ContentBlur" to if (gallery) l.bestiary.blur else 0.0,
+            "InkTo" to GuideAssets.INK_TO,
+            "Ink" to if (gallery) l.bestiary.ink else 0.0,
         )
     }
 

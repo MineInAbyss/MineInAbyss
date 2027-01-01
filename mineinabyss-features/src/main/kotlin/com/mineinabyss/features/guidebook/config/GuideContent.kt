@@ -35,7 +35,6 @@ class GuideContent(
 
     fun mobOf(types: List<String>) = types.firstNotNullOfOrNull(mobsByType::get)
     fun layer(id: String) = layers.layers.firstOrNull { it.id == id } ?: GuideLayer(id, id, style.colors.muted)
-    fun mob(id: String) = bestiary.mobs.firstOrNull { it.id == id }
 
     /** @param layer null for all of them */
     fun completion(records: Map<String, MobRecord>, layer: String? = null): Completion {
