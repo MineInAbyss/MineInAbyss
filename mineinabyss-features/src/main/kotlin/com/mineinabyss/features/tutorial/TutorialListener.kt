@@ -2,6 +2,7 @@ package com.mineinabyss.features.tutorial
 
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent
 import com.mineinabyss.deeperworld.datastructures.CubePoint
+import com.mineinabyss.features.goals.PlayerGearyActionEvent
 import com.mineinabyss.features.hubstorage.isInHub
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent
 import io.papermc.paper.event.player.AsyncPlayerSpawnLocationEvent
@@ -13,6 +14,8 @@ import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerMoveEvent
 import org.bukkit.event.player.PlayerRespawnEvent
 import org.bukkit.event.world.ChunkLoadEvent
+
+private const val COMPLETE_ACTION = "tutorial_complete"
 
 class TutorialListener(
     val tutorial: TutorialContext,
@@ -44,7 +47,9 @@ class TutorialListener(
 
         when (CubePoint(location.blockX, location.blockY, location.blockZ)) {
             in tutorial.entry.region -> tutorial.enter(player)
-            in tutorial.exit.region -> player.teleportAsync(tutorial.exit.target)
+            in tutorial.exit.region -> player.teleportAsync(tutorial.exit.target).thenAccept {
+                if (it) PlayerGearyActionEvent(player, COMPLETE_ACTION).callEvent()
+            }
         }
     }
 
