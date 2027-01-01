@@ -35,6 +35,11 @@ class AdvancementManager(
         repository.seedCurrentRegions(player)
     }
 
+    fun resetAll(player: Player) {
+        config.advancements.forEach { revoke(player, it) }
+        repository.seedCurrentRegions(player)
+    }
+
     fun revoke(player: Player, advancement: Advancement) {
         repository.resetGoal(player, advancement.toGoal())
         vanilla.revoke(player, advancement.id)

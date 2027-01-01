@@ -32,7 +32,6 @@ import com.mineinabyss.idofront.features.launch
 import com.mineinabyss.idofront.features.listeners
 import com.mineinabyss.idofront.features.mainCommand
 import com.mineinabyss.idofront.features.plugin
-import com.mineinabyss.idofront.messaging.info
 import com.mineinabyss.idofront.messaging.success
 import kotlinx.coroutines.future.await
 import org.bukkit.plugin.java.JavaPlugin
@@ -92,28 +91,9 @@ val AdvancementsFeature = module("advancements") {
                 get<AdvancementManager>().reset(player, advancement)
                 sender.success("Reset progress for advancement ${advancement.name}")
             }
-        }
-        "status" {
-            executes.asPlayer().args("advancement" to advancementArg()) { advancement ->
-                val manager = get<AdvancementManager>()
-                val state = when (manager.stateOf(player, advancement.id)) {
-                    NodeState.LOCKED -> ", locked${advancement.requiresText}"
-                    NodeState.IN_PROGRESS -> ""
-                    NodeState.COMPLETED -> " (completed)"
-                }
-                sender.info("Progress for ${advancement.name}$state:")
-                advancement.conditions.forEachIndexed { i, condition -> sender.info(" - ${condition.describe(manager.progressOf(player, advancement, i))}") }
-            }
             executes.asPlayer {
-                val manager = get<AdvancementManager>()
-                get<AdvancementsConfig>().advancements.forEach { advancement ->
-                    val state = when (manager.stateOf(player, advancement.id)) {
-                        NodeState.LOCKED -> "locked${advancement.requiresText}"
-                        NodeState.IN_PROGRESS -> "in progress"
-                        NodeState.COMPLETED -> "completed"
-                    }
-                    sender.info(" - ${advancement.id}: $state")
-                }
+                get<AdvancementManager>().resetAll(player)
+                sender.success("Reset progress for all advancements")
             }
         }
         "layer" {
@@ -142,5 +122,3 @@ private fun IdoCommand.opensMap(unlockOnClick: Boolean) {
         get<AdvancementMapMenu>().open(player, page, unlockOnClick)
     }
 }
-
-private val Advancement.requiresText get() = if (requires.isEmpty()) "" else " (requires ${requires.joinToString()})"
