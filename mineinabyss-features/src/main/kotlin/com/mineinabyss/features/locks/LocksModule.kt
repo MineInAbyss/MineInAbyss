@@ -131,15 +131,25 @@ class LocksModule(val config: LocksConfig, val messages: LockMessages, custom: C
     }
 
     fun deniesBreak(player: Player, block: Block): Boolean {
-        val denial = when {
-            block.holdsUpLocked(player) -> messages.holdsUpLocked
-            block.powersLockedTable(player) -> messages.powersLockedTable
-            block.lock.protectsFrom(player) -> messages.cannotBreak
-            else -> return false
-        }
+        val denial = breakDenial(player, block) ?: LockStorage.mirrorOf(block)?.let { breakDenial(player, it) } ?: return false
 
         messages.error(player, denial)
         return true
+    }
+
+    fun deniesReplacingMirror(player: Player, block: Block): Boolean {
+        val mirror = LockStorage.mirrorOf(block)?.takeUnless { it.type.sameBlockAs(block.type) } ?: return false
+        val denial = breakDenial(player, mirror) ?: return false
+
+        messages.error(player, denial)
+        return true
+    }
+
+    private fun breakDenial(player: Player, block: Block): String? = when {
+        block.holdsUpLocked(player) -> messages.holdsUpLocked
+        block.powersLockedTable(player) -> messages.powersLockedTable
+        block.lock.protectsFrom(player) -> messages.cannotBreak
+        else -> null
     }
 
     fun deniesBreak(player: Player?, entity: Entity): Boolean {
@@ -157,6 +167,12 @@ class LocksModule(val config: LocksConfig, val messages: LockMessages, custom: C
         return { block ->
             block.isLocked || block.powersLockedTable(null) || block.holdsUpLockedBlock(null) || block in holdingHanging
         }
+    }
+
+    fun protectedFromSyncedWorld(blocks: Collection<Block>): (Block) -> Boolean {
+        val isProtected = protectedFromWorld(blocks)
+        val isMirrorProtected = protectedFromWorld(blocks.mapNotNull(LockStorage::mirrorOf))
+        return { block -> isProtected(block) || LockStorage.mirrorOf(block)?.let(isMirrorProtected) == true }
     }
 
     fun removeLock(stale: LockHolder, player: Player): Boolean {
@@ -190,7 +206,7 @@ class LocksModule(val config: LocksConfig, val messages: LockMessages, custom: C
         val lock = knownLock ?: holder.read() ?: return
 
         holder.blocks.forEach(LockStorage::clearRemovedBlock)
-        LockStorage.clearTwin(block, lock)
+        LockStorage.clearMirror(block, lock)
 
         val otherHalf = holder.blocks.firstOrNull { it != block }
         if (otherHalf != null && block.blockData is Chest) {
@@ -198,7 +214,7 @@ class LocksModule(val config: LocksConfig, val messages: LockMessages, custom: C
             return
         }
 
-        otherHalf?.let { LockStorage.clearTwin(it, lock) }
+        otherHalf?.let { LockStorage.clearMirror(it, lock) }
         giveLockItem(player, block.location.toCenterLocation())
         padlocks.refresh(holder)
     }

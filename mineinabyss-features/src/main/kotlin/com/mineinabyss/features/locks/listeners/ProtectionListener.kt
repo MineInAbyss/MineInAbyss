@@ -28,6 +28,7 @@ import org.bukkit.event.entity.EntityInteractEvent
 import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.player.PlayerBucketEmptyEvent
+import org.bukkit.event.player.PlayerBucketFillEvent
 import org.bukkit.event.player.PlayerInteractEvent
 
 private val BLOCK_TOOLS = setOf(Material.FLINT_AND_STEEL, Material.FIRE_CHARGE, Material.HONEYCOMB, Material.BONE_MEAL, Material.BRUSH)
@@ -88,6 +89,12 @@ class ProtectionListener(private val locks: LocksModule) : Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun BlockPlaceEvent.onPlaceOverLockedMirror() {
+        val placed = (this as? BlockMultiPlaceEvent)?.replacedBlockStates?.map { it.block } ?: listOf(block)
+        if (placed.any { locks.deniesReplacingMirror(player, it) }) isCancelled = true
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun BlockPlaceEvent.onBlockTableBookshelf() {
         if (Tag.ENCHANTMENT_POWER_TRANSMITTER.isTagged(block.type) || !block.shieldsLockedTable(player)) return
 
@@ -129,12 +136,12 @@ class ProtectionListener(private val locks: LocksModule) : Listener {
 
     @EventHandler(ignoreCancelled = true)
     fun EntityExplodeEvent.onExplode() {
-        blockList().removeIf(locks.protectedFromWorld(blockList()))
+        blockList().removeIf(locks.protectedFromSyncedWorld(blockList()))
     }
 
     @EventHandler(ignoreCancelled = true)
     fun BlockExplodeEvent.onExplode() {
-        blockList().removeIf(locks.protectedFromWorld(blockList()))
+        blockList().removeIf(locks.protectedFromSyncedWorld(blockList()))
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -157,7 +164,17 @@ class ProtectionListener(private val locks: LocksModule) : Listener {
     }
 
     @EventHandler(ignoreCancelled = true)
+    fun PlayerBucketFillEvent.onFillFrom() {
+        if (locks.deniesReplacingMirror(player, block)) isCancelled = true
+    }
+
+    @EventHandler(ignoreCancelled = true)
     fun PlayerBucketEmptyEvent.onEmptyInto() {
+        if (locks.deniesReplacingMirror(player, block)) {
+            isCancelled = true
+            return
+        }
+
         val holder = block.lockHolder
         val lock = holder.read() ?: return
 
@@ -174,7 +191,7 @@ class ProtectionListener(private val locks: LocksModule) : Listener {
 
     @EventHandler(ignoreCancelled = true)
     fun EntityChangeBlockEvent.onMobGrief() {
-        if (entity !is Player && locks.isProtectedFromWorld(block)) isCancelled = true
+        if (entity !is Player && locks.protectedFromSyncedWorld(listOf(block))(block)) isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGH)

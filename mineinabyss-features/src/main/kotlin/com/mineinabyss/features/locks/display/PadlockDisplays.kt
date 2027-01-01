@@ -39,7 +39,7 @@ class PadlockDisplays(private val locks: LocksModule) {
 
     fun refresh(holder: LockHolder) {
         when (holder) {
-            is BlockLockHolder -> holder.blocks.mapTo(pendingBlocks, ::BlockKey)
+            is BlockLockHolder -> holder.blocks.flatMap { listOfNotNull(it, LockStorage.mirrorOf(it)) }.mapTo(pendingBlocks, ::BlockKey)
             is EntityLockHolder -> pendingEntities += holder.entity.uniqueId
         }
 

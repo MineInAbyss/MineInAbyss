@@ -30,7 +30,7 @@ object LockStorage {
      * The copy of a block in a linked section, null without DeeperWorld.
      * Its sync mirrors breaks and container contents between the copies, so both have to carry the lock
      */
-    private fun twinOf(block: Block): Block? = if (deeperWorld) DeeperWorldTwins.twin(block) else null
+    fun mirrorOf(block: Block): Block? = if (deeperWorld) DeeperWorldMirrors.mirror(block) else null
 
     /** Chunk data outlives blocks changed without events, so a lock whose block type changed since it was written is dropped here */
     fun readBlock(block: Block): LockData? {
@@ -51,22 +51,22 @@ object LockStorage {
         if (data == null) {
             val removed = readBlock(block)
             writeSingle(block, null)
-            removed?.let { clearTwin(block, it) }
+            removed?.let { clearMirror(block, it) }
             return
         }
 
         writeSingle(block, data)
-        twinOf(block)?.takeIf { it.type == block.type }?.let { writeSingle(it, data) }
+        mirrorOf(block)?.takeIf { it.type == block.type }?.let { writeSingle(it, data) }
     }
 
     /**
      * Drops the copy of [removed] from the block linked to [block], so it cannot be honoured or refunded a second time.
      * A lock with another owner is left alone, the sections are out of sync and it belongs to something else
      */
-    fun clearTwin(block: Block, removed: LockData) {
-        val twin = twinOf(block) ?: return
-        val lock = readBlock(twin) ?: return
-        if (lock == removed || (lock.owner == removed.owner && twin.type == block.type)) writeSingle(twin, null)
+    fun clearMirror(block: Block, removed: LockData) {
+        val mirror = mirrorOf(block) ?: return
+        val lock = readBlock(mirror) ?: return
+        if (lock == removed || (lock.owner == removed.owner && mirror.type == block.type)) writeSingle(mirror, null)
     }
 
     /**
@@ -76,12 +76,12 @@ object LockStorage {
      * @param placed the type the copy becomes, null when it is removed
      * @return the copy when it lost a lock
      */
-    fun clearOverwrittenTwin(block: Block, placed: Material?): Block? {
-        val twin = twinOf(block) ?: return null
-        if (placed?.sameBlockAs(twin.type) == true || readBlock(twin) == null) return null
+    fun clearOverwrittenMirror(block: Block, placed: Material?): Block? {
+        val mirror = mirrorOf(block) ?: return null
+        if (placed?.sameBlockAs(mirror.type) == true || readBlock(mirror) == null) return null
 
-        writeSingle(twin, null)
-        return twin
+        writeSingle(mirror, null)
+        return mirror
     }
 
     private fun writeSingle(block: Block, data: LockData?) {
@@ -126,6 +126,6 @@ internal fun Material.sameBlockAs(other: Material): Boolean {
 }
 
 /** Only loaded while DeeperWorld is enabled, so the locks feature still loads without it */
-private object DeeperWorldTwins {
-    fun twin(block: Block): Block? = block.location.correspondingLocation?.block
+private object DeeperWorldMirrors {
+    fun mirror(block: Block): Block? = block.location.correspondingLocation?.block
 }

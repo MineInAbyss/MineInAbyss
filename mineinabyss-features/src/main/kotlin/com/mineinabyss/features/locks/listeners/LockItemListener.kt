@@ -11,9 +11,9 @@ import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 
 class LockItemListener(private val locks: LocksModule) : Listener {
-    // HIGHEST so region and claim plugins have already denied blocks the player may not use.
+    // HIGH so claim plugins have already denied blocks the player may not use, and DeeperWorld has yet to open or fill containers at HIGHEST.
     // Locks the player can manage are still opened when denied, since listeners like the lectern one in MiscListener deny those too
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGH)
     fun PlayerInteractEvent.onUseLockItem() {
         val hand = hand ?: return
 

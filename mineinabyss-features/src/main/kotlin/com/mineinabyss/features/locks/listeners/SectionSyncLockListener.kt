@@ -15,6 +15,6 @@ class SectionSyncLockListener(private val locks: LocksModule) : Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun BlockSyncEvent.onSync() {
         val placed = block.type.takeIf { type == SyncType.PLACE }
-        LockStorage.clearOverwrittenTwin(block, placed)?.let(locks.padlocks::refreshBlock)
+        LockStorage.clearOverwrittenMirror(block, placed)?.let(locks.padlocks::refreshBlock)
     }
 }
