@@ -119,8 +119,13 @@ abstract class MobModelElement(
                 delay(1.ticks)
                 place()
             }
+            // Moved together with the last step, what the model carries could get there before it
+            delay(2.ticks)
+            settle()
         }
     }
+
+    protected open fun settle() {}
 
     override fun remove() {
         gliding?.cancel()

@@ -44,7 +44,7 @@ class MobTile(
     creature, START_TURN, creature.look.depth, creature.look.reach,
     tint = if (creature.hasEntry) null else Color.fromRGB(TextColor.fromHexString(style.colors.smudge)!!.value()),
 ) {
-    override val key = "mob:${creature.mob.id}:${creature.look}"
+    override val key = "mob:${creature.mob.id}:${creature.look}:${area.x}:${area.y}"
     private val emote = Emotes.get(GuideAssets.STAMP)
     private var stamp: TextDisplay? = null
 
@@ -71,6 +71,11 @@ class MobTile(
         previous.stamp = null
         stamp?.moveTo(stampTransformation(stampOrigin()), 0)
         return true
+    }
+
+    /** The server sends the position of the stamp again every 60 ticks, which takes it off the model if it is an old one */
+    override fun settle() {
+        stamp?.teleport(stampOrigin())
     }
 
     private fun stampOrigin() = anchor.apply { setRotation(view.eye.yaw + 180, -view.eye.pitch) }
